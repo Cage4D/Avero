@@ -1,4 +1,4 @@
-import { generateKeyPairSync, randomUUID } from 'node:crypto';
+import { generateKeyPairSync } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { createRequire } from 'node:module';
 
@@ -42,6 +42,7 @@ async function main() {
     });
 
     process.env.NODE_ENV = 'test';
+    process.env.APP_ENV = 'local';
     process.env.DATABASE_URL = 'postgresql://bench:bench@localhost:5432/bench';
     process.env.JWT_PRIVATE_KEY = Buffer.from(privateKey).toString('base64');
     process.env.JWT_PUBLIC_KEY = Buffer.from(publicKey).toString('base64');
@@ -49,65 +50,46 @@ async function main() {
     process.env.THROTTLE_LIMIT = '100000';
 
     const { Test } = require('@nestjs/testing');
-    const { UserAccountStatus, UserRole } = require('../dist/generated/prisma/client');
-    const { PasswordUtil } = require('../dist/src/lib/password');
-    const { PrismaService } = require('../dist/src/common/database/prisma.service');
-    const { UserRepo } = require('../dist/src/common/repos/user.repo');
+    const { ModelStatus } = require('../dist/generated/prisma/client');
+    const {
+        PrismaService,
+    } = require('../dist/src/common/database/prisma.service');
+    const {
+        CatalogueRepo,
+    } = require('../dist/src/common/repos/catalogue.repo');
     const { AppModule } = require('../dist/src/app.module');
     const { configureApp } = require('../dist/src/app.setup');
     const { API_PREFIX } = require('../dist/src/openapi');
 
-    const hash = await PasswordUtil.hash('password123');
     const now = new Date();
-    const users = [
-        {
-            id: randomUUID(),
-            fullName: 'Bench Admin',
-            email: 'admin@example.com',
-            passwordHash: hash,
-            phoneNumber: null,
-            avatar: null,
-            bio: null,
-            role: UserRole.ADMIN,
-            status: UserAccountStatus.ACTIVE,
-            createdAt: now,
-            updatedAt: now,
-            lastActive: now,
-        },
-        ...Array.from({ length: 200 }, (_, i) => ({
-            id: randomUUID(),
-            fullName: `User ${i}`,
-            email: `user${i}@example.com`,
-            passwordHash: hash,
-            phoneNumber: null,
-            avatar: null,
-            bio: null,
-            role: UserRole.USER,
-            status: UserAccountStatus.ACTIVE,
-            createdAt: new Date(now.getTime() - i * 3_600_000),
-            updatedAt: now,
-            lastActive: now,
-        })),
-    ];
+    const gt = {
+        code: 'gt',
+        name: 'AVERO GT',
+        tagline: 'Grand touring, redrawn.',
+        status: ModelStatus.live,
+        trims: [
+            {
+                code: 'gt-launch-edition',
+                name: 'Launch Edition',
+                basePrice: 18950000,
+                specs: {
+                    powerKw: 485,
+                    torqueNm: 800,
+                    zeroTo100S: 3.4,
+                    topSpeedKmh: 315,
+                    weightKg: 1790,
+                    extras: {},
+                },
+            },
+        ],
+    };
 
-    let repoReads = 0;
-    const fakeRepo = {
-        findUnique: ({ where }) =>
-            Promise.resolve(
-                users.find(
-                    (u) =>
-                        (where.id && u.id === where.id) ||
-                        (where.email && u.email === where.email),
-                ) ?? null,
-            ),
-        findMany: (params = {}) => {
-            repoReads++;
-            const start = params.skip ?? 0;
-            const end =
-                params.take !== undefined ? start + params.take : undefined;
-            return Promise.resolve(users.slice(start, end));
-        },
-        count: () => Promise.resolve(users.length),
+    const fakeCatalogueRepo = {
+        findModel: ({ where }) =>
+            Promise.resolve(where.code === gt.code ? gt : null),
+        aggregateRevisions: () => Promise.resolve({ _max: { version: 1 } }),
+        aggregateModels: () => Promise.resolve({ _max: { updatedAt: now } }),
+        aggregateTrims: () => Promise.resolve({ _max: { updatedAt: now } }),
     };
 
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -117,8 +99,8 @@ async function main() {
             $disconnect: () => Promise.resolve(),
             $queryRaw: () => Promise.resolve([1]),
         })
-        .overrideProvider(UserRepo)
-        .useValue(fakeRepo)
+        .overrideProvider(CatalogueRepo)
+        .useValue(fakeCatalogueRepo)
         .compile();
 
     const app = moduleRef.createNestApplication();
@@ -128,35 +110,10 @@ async function main() {
     const { port } = app.getHttpServer().address();
     const base = `http://127.0.0.1:${port}/${API_PREFIX}`;
 
-    const loginRes = await fetch(`${base}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            email: 'admin@example.com',
-            password: 'password123',
-        }),
-    });
-    const { data } = await loginRes.json();
-    const auth = { Authorization: `Bearer ${data.accessToken}` };
-
     const health = await measure(`${base}/health`, {}, 1000, 20);
-    const listUsers = await measure(
-        `${base}/users?limit=20&offset=0`,
-        auth,
-        500,
-        20,
-    );
-    repoReads = 0;
-    const statsSeries = await measure(
-        `${base}/stats/users/series?period=day`,
-        auth,
-        500,
-        20,
-    );
+    const modelGt = await measure(`${base}/models/gt`, {}, 1000, 20);
 
-    process.stdout.write(
-        `${JSON.stringify({ health, listUsers, statsSeries, statsSeriesRepoReads: repoReads }, null, 2)}\n`,
-    );
+    process.stdout.write(`${JSON.stringify({ health, modelGt }, null, 2)}\n`);
 
     await app.close();
 }

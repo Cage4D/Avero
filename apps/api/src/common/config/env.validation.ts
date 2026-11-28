@@ -1,7 +1,13 @@
 import { z } from 'zod';
-import { DEFAULT_CORS_ORIGINS, DEFAULT_PORT, NodeEnv } from '../enums/env.js';
+import {
+    AppEnv,
+    DEFAULT_CORS_ORIGINS,
+    DEFAULT_PORT,
+    NodeEnv,
+} from '../enums/env.js';
 import { DEFAULT_SERVICE_NAME } from '../enums/observability.js';
 import { DEFAULT_THROTTLE_LIMIT } from '../enums/cache.js';
+import { seedEnvFields } from './seed-env.js';
 
 const blankAsAbsent = (value: unknown): unknown =>
     typeof value === 'string' && value.trim() === '' ? undefined : value;
@@ -23,6 +29,7 @@ const envSchema = z
         DATABASE_URL: requiredSecret,
         JWT_PRIVATE_KEY: requiredSecret,
         JWT_PUBLIC_KEY: requiredSecret,
+        APP_ENV: z.preprocess(blankAsAbsent, z.enum(AppEnv)),
         NODE_ENV: z.preprocess(
             blankAsAbsent,
             z.enum(NodeEnv).default(NodeEnv.DEVELOPMENT),
@@ -54,6 +61,14 @@ const envSchema = z
             blankAsAbsent,
             z.url().optional(),
         ),
+        // Build version reported by GET /health (S-22): APP_VERSION wins, then
+        // the commit SHA Vercel sets on every deployment.
+        APP_VERSION: z.preprocess(blankAsAbsent, z.string().min(1).optional()),
+        VERCEL_GIT_COMMIT_SHA: z.preprocess(
+            blankAsAbsent,
+            z.string().min(1).optional(),
+        ),
+        ...seedEnvFields,
     })
     .refine((data) => data.ADMIN_PORT !== data.PORT, {
         path: ['ADMIN_PORT'],

@@ -1,5 +1,10 @@
 import { validateEnv } from './env.validation.js';
-import { DEFAULT_CORS_ORIGINS, DEFAULT_PORT, NodeEnv } from '../enums/env.js';
+import {
+    AppEnv,
+    DEFAULT_CORS_ORIGINS,
+    DEFAULT_PORT,
+    NodeEnv,
+} from '../enums/env.js';
 import { DEFAULT_SERVICE_NAME } from '../enums/observability.js';
 import { DEFAULT_THROTTLE_LIMIT } from '../enums/cache.js';
 
@@ -7,6 +12,7 @@ const complete = {
     DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/app',
     JWT_PRIVATE_KEY: 'private',
     JWT_PUBLIC_KEY: 'public',
+    APP_ENV: 'local',
 };
 
 describe('environment validation', () => {
@@ -26,6 +32,27 @@ describe('environment validation', () => {
         expect(() =>
             validateEnv({ ...complete, JWT_PRIVATE_KEY: '   ' }),
         ).toThrow(/JWT_PRIVATE_KEY/);
+    });
+
+    it('refuses to boot without APP_ENV, or with a blank one', () => {
+        expect(() => validateEnv({ ...complete, APP_ENV: undefined })).toThrow(
+            /APP_ENV/,
+        );
+        expect(() => validateEnv({ ...complete, APP_ENV: ' ' })).toThrow(
+            /APP_ENV/,
+        );
+    });
+
+    it('rejects an APP_ENV outside local, staging and production', () => {
+        expect(() =>
+            validateEnv({ ...complete, APP_ENV: 'development' }),
+        ).toThrow(/APP_ENV/);
+    });
+
+    it.each(Object.values(AppEnv))('accepts APP_ENV=%s', (appEnv) => {
+        expect(validateEnv({ ...complete, APP_ENV: appEnv }).APP_ENV).toBe(
+            appEnv,
+        );
     });
 
     it('fills the defaults a local run can do without', () => {
