@@ -5,10 +5,10 @@ import {
     UnprocessableEntityException,
 } from '@nestjs/common';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
-import { ApiErrorDto } from '@common/dto';
-import { USER_EXISTS } from '@common/enums/auth';
-import { RepoError } from '@common/errors/repo.error';
-import { HttpExceptionFilter } from './http-exception.filter';
+import { ApiErrorDto } from '../dto/index.js';
+import { USER_EXISTS } from '../enums/auth.js';
+import { RepoError } from '../errors/repo.error.js';
+import { HttpExceptionFilter } from './http-exception.filter.js';
 
 const respond = (exception: unknown) => {
     const json = jest.fn((body: ApiErrorDto) => body);

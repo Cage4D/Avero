@@ -8,7 +8,7 @@ import {
     Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { ApiErrorDto } from '@common/dto';
+import { ApiErrorDto } from '../dto/index.js';
 
 const FALLBACK_MESSAGE = 'An error occurred';
 const INTERNAL_ERROR =
