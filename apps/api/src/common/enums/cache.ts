@@ -1,7 +1,3 @@
-export const STATS_CACHE_TTL_SECONDS = 30;
-
-export const STATS_CACHE_VERSION_KEY = 'stats:users:version';
-
 export const THROTTLE_TTL_MS = 60_000;
 
 export const DEFAULT_THROTTLE_LIMIT = 100;
@@ -16,8 +12,7 @@ export const NO_STORE = 'no-store';
 
 /** HTTP cache classes from Phase 4 §1 caching; any route without one is `no-store`. */
 export const CACHE_CLASSES = {
-    catalogue:
-        'public, max-age=60, s-maxage=300, stale-while-revalidate=86400',
+    catalogue: 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400',
     manifest: 'public, max-age=60, s-maxage=60',
     build: 'public, max-age=60',
     journal: 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600',

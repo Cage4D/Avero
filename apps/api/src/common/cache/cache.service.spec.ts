@@ -31,13 +31,4 @@ describe('CacheService (in-memory fallback)', () => {
             jest.useRealTimers();
         }
     });
-
-    it('tracks monotonic counters for versioned invalidation', async () => {
-        const { cache } = createMemoryCache();
-
-        expect(await cache.getCounter('stats:version')).toBe(0);
-        expect(await cache.incr('stats:version')).toBe(1);
-        expect(await cache.incr('stats:version')).toBe(2);
-        expect(await cache.getCounter('stats:version')).toBe(2);
-    });
 });

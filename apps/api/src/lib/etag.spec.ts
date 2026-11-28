@@ -50,9 +50,7 @@ describe('catalogueEtag', () => {
     it('changes with each input', () => {
         const base = catalogueEtag(input);
         expect(catalogueEtag({ ...input, rulesVersion: 4 })).not.toBe(base);
-        expect(catalogueEtag({ ...input, modelUpdatedAt: T2 })).not.toBe(
-            base,
-        );
+        expect(catalogueEtag({ ...input, modelUpdatedAt: T2 })).not.toBe(base);
         expect(catalogueEtag({ ...input, trimUpdatedAt: T2 })).not.toBe(base);
     });
 
@@ -68,15 +66,34 @@ describe('catalogueEtag', () => {
 });
 
 describe('configuratorEtag', () => {
-    it('changes with rules version and model', () => {
-        const base = configuratorEtag({ rulesVersion: 3, model: 'gt' });
-        expect(configuratorEtag({ rulesVersion: 3, model: 'gt' })).toBe(base);
-        expect(configuratorEtag({ rulesVersion: 4, model: 'gt' })).not.toBe(
-            base,
+    const payload = {
+        model: 'gt',
+        rulesVersion: 3,
+        categories: [{ code: 'paint', options: [{ name: 'Obsidian Black' }] }],
+    };
+
+    it('is stable and weak for the same payload', () => {
+        expect(configuratorEtag(structuredClone(payload))).toBe(
+            configuratorEtag(payload),
         );
-        expect(configuratorEtag({ rulesVersion: 3, model: 'rs' })).not.toBe(
-            base,
+        expect(configuratorEtag(payload)).toMatch(WEAK);
+    });
+
+    it('changes with the rules version', () => {
+        expect(configuratorEtag({ ...payload, rulesVersion: 4 })).not.toBe(
+            configuratorEtag(payload),
         );
+    });
+
+    it('changes on a display-only edit that keeps the version', () => {
+        expect(
+            configuratorEtag({
+                ...payload,
+                categories: [
+                    { code: 'paint', options: [{ name: 'Obsidian Night' }] },
+                ],
+            }),
+        ).not.toBe(configuratorEtag(payload));
     });
 });
 
@@ -105,7 +122,12 @@ describe('journalListEtag', () => {
                 items,
                 query: { category: 'design', limit: 20, cursor: undefined },
             }),
-        ).toBe(journalListEtag({ items, query: { limit: 20, category: 'design' } }));
+        ).toBe(
+            journalListEtag({
+                items,
+                query: { limit: 20, category: 'design' },
+            }),
+        );
     });
 
     it('changes with the query', () => {

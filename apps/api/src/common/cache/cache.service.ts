@@ -58,21 +58,6 @@ export class CacheService implements OnModuleDestroy {
         });
     }
 
-    async getCounter(key: string): Promise<number> {
-        const raw = await this.getRaw(key);
-        const parsed = raw ? Number.parseInt(raw, 10) : 0;
-        return Number.isNaN(parsed) ? 0 : parsed;
-    }
-
-    async incr(key: string): Promise<number> {
-        if (this.redis) {
-            return this.redis.incr(key);
-        }
-        const next = (await this.getCounter(key)) + 1;
-        this.memory.set(key, { value: String(next), expiresAt: null });
-        return next;
-    }
-
     async onModuleDestroy(): Promise<void> {
         if (this.redis) {
             await this.redis.quit();

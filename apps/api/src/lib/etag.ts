@@ -24,7 +24,8 @@ const canonicalQuery = (query: Readonly<Record<string, QueryValue>>): string =>
     JSON.stringify(
         Object.entries(query)
             .filter(([, value]) => value !== undefined)
-            .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+            // Object keys are unique, so two keys are never equal.
+            .sort(([a], [b]) => (a < b ? -1 : 1)),
     );
 
 /** E-01, E-02: rules version and the latest model and trim edits. */
@@ -35,11 +36,14 @@ export const catalogueEtag = (input: {
 }): string =>
     weakEtag(input.rulesVersion, input.modelUpdatedAt, input.trimUpdatedAt);
 
-/** E-03: rules version and model code. */
-export const configuratorEtag = (input: {
-    rulesVersion: number;
-    model: string;
-}): string => weakEtag(input.rulesVersion, input.model);
+/**
+ * E-03: a digest of the whole payload (which carries `rulesVersion`). Names,
+ * descriptions, swatches and sort orders change without a version bump
+ * (Phase 4 §9), so the version alone would let clients keep a stale payload.
+ * The payload must be built in a deterministic order.
+ */
+export const configuratorEtag = (payload: object): string =>
+    weakEtag(JSON.stringify(payload));
 
 /** E-04: model code and its live asset version. */
 export const manifestEtag = (input: {
