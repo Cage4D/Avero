@@ -4,8 +4,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './modules/core/auth/auth.module.js';
 import { UsersModule } from './modules/core/users/users.module.js';
-import { StatsModule } from './modules/core/stats/stats.module.js';
 import { HealthModule } from './modules/core/health/health.module.js';
+import { CatalogueModule } from './modules/core/catalogue/catalogue.module.js';
 import { RepoModule } from './common/repos/repo.module.js';
 import { PrismaModule } from './common/database/prisma.module.js';
 import { ObservabilityModule } from './common/observability/observability.module.js';
@@ -44,7 +44,7 @@ import { validateEnv } from './common/config/env.validation.js';
         AuthModule,
         UsersModule,
         HealthModule,
-        StatsModule,
+        CatalogueModule,
     ],
     providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

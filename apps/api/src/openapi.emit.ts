@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule } from '@nestjs/swagger';
 import { API_PREFIX, documentOptions, swaggerConfig } from './openapi.js';
+import { AppEnv } from './common/enums/env.js';
 
 // Runs from dist/src/ (see the openapi:export script) because tsc emits the
 // decorator metadata Swagger needs. The contract package owns the file.
@@ -24,6 +25,8 @@ const standInForSecretsPreviewNeverReads = () => {
     for (const key of SECRETS_UNUSED_IN_PREVIEW) {
         process.env[key] ??= PREVIEW_PLACEHOLDER;
     }
+    // Required at boot; the document is the same in every tier.
+    process.env.APP_ENV ??= AppEnv.LOCAL;
 };
 
 async function emit() {

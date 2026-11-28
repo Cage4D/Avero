@@ -1,7 +1,8 @@
-import { UserRepo } from './user.repo.js';
+import { AdminUserRepo } from './admin-user.repo.js';
+import { CatalogueRepo } from './catalogue.repo.js';
 import { Global, Module } from '@nestjs/common';
 
-const repos = [UserRepo];
+const repos = [AdminUserRepo, CatalogueRepo];
 
 @Global()
 @Module({

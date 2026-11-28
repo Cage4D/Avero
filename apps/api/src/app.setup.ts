@@ -1,5 +1,7 @@
-import { HttpStatus, INestApplication, ValidationPipe } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Reflector } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { API_PREFIX } from './openapi.js';
 import {
@@ -11,13 +13,17 @@ import { requestIdMiddleware } from './common/observability/request-id.js';
 import { createMetricsMiddleware } from './common/observability/metrics.middleware.js';
 import { MetricsService } from './common/observability/metrics.service.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
+import { validationException } from './common/errors/validation.js';
+import { CacheHeadersInterceptor } from './common/interceptors/cache-headers.interceptor.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 
-export const configureApp = (app: INestApplication): void => {
+export const configureApp = (app: NestExpressApplication): void => {
     const config = app.get(ConfigService);
     const metrics = app.get(MetricsService);
 
     app.use(helmet());
+    // Only cache classes send ETags (CacheHeadersInterceptor); Express's body-hash tags would vary with the envelope timestamp.
+    app.set('etag', false);
     app.use(requestIdMiddleware);
     app.use(createMetricsMiddleware(metrics));
     app.setGlobalPrefix(API_PREFIX);
@@ -39,10 +45,13 @@ export const configureApp = (app: INestApplication): void => {
             whitelist: true,
             transform: true,
             forbidNonWhitelisted: true,
-            errorHttpStatusCode: HttpStatus.BAD_REQUEST,
+            exceptionFactory: validationException,
         }),
     );
 
     app.useGlobalFilters(new HttpExceptionFilter());
-    app.useGlobalInterceptors(new ResponseInterceptor());
+    app.useGlobalInterceptors(
+        new CacheHeadersInterceptor(app.get(Reflector)),
+        new ResponseInterceptor(),
+    );
 };

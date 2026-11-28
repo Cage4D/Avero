@@ -2,6 +2,7 @@ import { stopTracing } from './instrument.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import { SwaggerModule } from '@nestjs/swagger';
 import { Logger as NestLogger } from '@nestjs/common';
@@ -26,7 +27,9 @@ import { ReadinessService } from './common/observability/readiness.service.js';
 const bootstrapLogger = new NestLogger('Bootstrap');
 
 async function bootstrap() {
-    const app = await NestFactory.create(AppModule, { bufferLogs: true });
+    const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+        bufferLogs: true,
+    });
     const logger = app.get(PinoLogger);
     app.useLogger(logger);
 
