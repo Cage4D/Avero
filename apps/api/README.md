@@ -1,51 +1,42 @@
-# NestJS API Starter
+# AVERO API (`@avero/api`)
 
-A layered NestJS + Prisma + PostgreSQL + Redis API that publishes its contract as `openapi.json`. It is the TypeScript counterpart of `go/setup`: same routes, same `{ statusCode, message, data, timestamp }` envelope, same `{ statusCode, message, error, timestamp }` error shape, same RS256 tokens. The paired frontend, `next-setup`, generates its Zod schemas and typed routes from that file.
+The AVERO backend: a layered NestJS + Prisma + PostgreSQL + Redis API under `/api/v1`. It publishes its contract to `packages/contract`, and the web app imports types from `@avero/contract`. Success responses use the `{ statusCode, message, data, timestamp }` envelope; tokens are RS256.
+
+The design (business rules, data model, endpoints, sprint plan) is in [`generated/design-os/`](generated/design-os/START_HERE.md). Workspace setup and deployment are in the [root README](../../README.md).
 
 ## Getting started
 
-Create `.env` and generate an RS256 key pair:
+From the repository root, `scripts/setup.sh` creates `.env` files, generates the JWT key pair, starts Postgres and applies migrations. To do it by hand:
 
 ```bash
-cp .env.example .env
-pnpm keys:generate
+cp apps/api/.env.example apps/api/.env
+pnpm --filter @avero/api keys:generate   # paste both JWT lines into apps/api/.env
+docker compose up -d                      # local Postgres (repo root)
+pnpm db:migrate && pnpm db:seed
+pnpm --filter @avero/api dev
 ```
 
-Paste the backend lines into `.env` and the public key into `next-setup`'s `.env`. The private key signs and never leaves the backend; the frontend proxy only verifies.
+Redis is optional locally; when `REDIS_URL` is unset, caching and throttling fall back to in-memory stores.
 
-### With Docker
+The API serves on `http://localhost:4000/api/v1`, with Swagger UI at `/api/v1/docs`.
 
-Needs Docker only.
+### Full stack in Docker
+
+`apps/api/compose.yaml` builds the API image from the repo root and starts Postgres, Redis, migrations, the API and Jaeger. Its Postgres uses port 5432 internally only, so it can run alongside the root `docker-compose.yml`.
 
 ```bash
-docker compose up --build
-docker compose run --rm --entrypoint pnpm migrate db:seed
+docker compose -f apps/api/compose.yaml up --build
 ```
-
-Compose starts Postgres and Redis, applies Prisma migrations, then boots the API and Jaeger. The second command seeds `admin@example.com` / `password123` plus 20 members.
-
-### Without Docker
-
-Needs Node 22+, pnpm 12+, and a running PostgreSQL (Redis is optional locally; when `REDIS_URL` is unset, caching and throttling fall back to in-memory stores).
-
-```bash
-pnpm install
-pnpm exec prisma migrate dev
-pnpm db:seed
-pnpm start:dev
-```
-
-The API serves on `http://localhost:5000/api`, with Swagger UI at `/api/docs`.
 
 ## Architecture
 
 ```
-client ──HTTP :5000/api──► RequestID ─► Metrics ─► Pino ─► Throttler (Redis)
+client ──HTTP :4000/api/v1─► RequestID ─► Metrics ─► Pino ─► Throttler (Redis)
                                                              │
                                                JwtAuthGuard + RolesGuard
                                                (src/common/security)
                                                              │
-                                         ValidationPipe + ParseUUIDPipe (422)
+                                         ValidationPipe + ParseUUIDPipe (400)
                                                              │
                                          Controller ─► Service ─► UserRepo ─► Prisma ─► PostgreSQL
                                                           │
@@ -58,8 +49,8 @@ traces ─OTLP HTTP────────────► Jaeger (:16686)
 
 ### Trade-offs
 
-- **Acyclic shared security (`common/security`):** Guards, decorators, and `AuthUser`/`JwtPayload` live in `common/security` rather than `modules/core/auth` (mirroring `go/setup/internal/common/security`). ESLint enforces one-way module imports mechanically via `no-restricted-imports`.
-- **Isolated admin port (`ADMIN_PORT=6060`):** Prometheus `/metrics` and live `/ready` probes run on a separate HTTP server bound to `127.0.0.1` in Compose, keeping public `GET /api/health` static and byte-compatible with `go/setup`'s OpenAPI contract while never exposing internal metrics publicly.
+- **Acyclic shared security (`common/security`):** Guards, decorators, and `AuthUser`/`JwtPayload` live in `common/security` rather than `modules/core/auth`. ESLint enforces one-way module imports mechanically via `no-restricted-imports`.
+- **Opt-in admin port (`ADMIN_PORT`):** Prometheus `/metrics` and live `/ready` probes run on a separate HTTP server, so public `GET /api/v1/health` stays static and internal metrics are never public. It starts only when `ADMIN_PORT` is set; leave it unset on Vercel, which exposes a single port.
 - **Versioned O(1) cache invalidation:** `StatsService` keys include a monotonic counter (`stats:users:version`) incremented on user creation and deletion. This avoids `KEYS *` / `SCAN` sweeps in Redis while keeping invalidation immediate.
 - **Optional Redis in local/unit tests:** `CacheService` and `RedisThrottlerStorage` use `ioredis` (with an atomic Lua increment script for distributed throttling) when `REDIS_URL` is set, and fall back to in-memory maps when unset so unit and HTTP E2E suites run without Docker.
 
@@ -84,23 +75,25 @@ traces ─OTLP HTTP────────────► Jaeger (:16686)
 
 ## Commands
 
+Run these inside `apps/api`, or from the root with `pnpm --filter @avero/api <script>`.
+
 | Task | Command |
 | --- | --- |
-| Run the API (dev) | `pnpm start:dev` |
+| Run the API (dev) | `pnpm dev` |
 | Build | `pnpm build` |
 | Unit tests | `pnpm test` |
 | HTTP E2E tests (no Docker) | `pnpm test:e2e` |
 | Integration tests (Docker / Testcontainers) | `pnpm test:integration` |
-| Type-check & lint | `pnpm type-check` · `pnpm lint` |
-| Regenerate / check OpenAPI contract | `pnpm openapi` · `pnpm openapi:check` |
-| Run stack in Docker | `docker compose up --build` |
-| Seed database | `pnpm db:seed` |
+| Typecheck & lint | `pnpm typecheck` · `pnpm lint` |
+| Regenerate / check the contract | `pnpm contract:generate` (repo root) · `pnpm openapi:check` |
+| Run stack in Docker | `docker compose -f apps/api/compose.yaml up --build` (repo root) |
+| Migrate / seed database | `pnpm db:migrate` · `pnpm db:seed` |
 | Generate RS256 key pair | `pnpm keys:generate` |
 | Reproducible HTTP benchmark | `pnpm bench` |
 
 ## Benchmark
 
-Measured locally on Node `v22.19.0` (Windows, single host running client + compiled `dist/` Nest HTTP pipeline, 20 concurrent workers, RS256 verification enabled on authenticated routes) via `pnpm bench`:
+Measured on the `nest-setup` starter (routes then under `/api`) on Node `v22.19.0` (Windows, single host running client + compiled `dist/` Nest HTTP pipeline, 20 concurrent workers, RS256 verification enabled on authenticated routes) via `pnpm bench`:
 
 | Endpoint | Requests | Throughput | p50 | p95 | p99 | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -112,4 +105,4 @@ Re-run anytime with `pnpm bench`.
 
 ## Conventions
 
-The binding architecture rules live in [.claude/CLAUDE.md](.claude/CLAUDE.md): controller → service → repository → Prisma, acyclic `common/security`, DTOs as the validation and OpenAPI source, and the dual-backend parity workflow with `go/setup` and `next-setup`.
+The binding rules live in [CLAUDE.md](CLAUDE.md): controller → service → repository → Prisma, acyclic `common/security`, relative `.js` imports (required by Vercel), DTOs as the validation and OpenAPI source.
