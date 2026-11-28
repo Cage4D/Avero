@@ -1,11 +1,16 @@
 import { JwtService } from '@nestjs/jwt';
-import { UserRole } from '../../../../generated/prisma/client.js';
+import { Injectable } from '@nestjs/common';
+import { AdminStatus } from '../../../../generated/prisma/enums.js';
 import { PasswordUtil } from '../../../lib/password.js';
-import type { JwtPayload } from '../../../common/security/index.js';
+import type { AuthUser, JwtPayload } from '../../../common/security/index.js';
+import { AppException } from '../../../common/errors/app.exception.js';
+import { ErrorCode } from '../../../common/enums/error-codes.js';
+import { INVALID_CREDENTIALS } from '../../../common/enums/auth.js';
 import { UsersService } from '../users/users.service.js';
-import type { AuthResponse } from './types/auth.types.js';
-import { LoginDto, RegisterDto } from './dto/index.js';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { AuthResponseDto, LoginDto } from './dto/index.js';
+
+const invalidCredentials = () =>
+    new AppException(ErrorCode.INVALID_CREDENTIALS, INVALID_CREDENTIALS);
 
 @Injectable()
 export class AuthService {
@@ -14,39 +19,12 @@ export class AuthService {
         private readonly usersService: UsersService,
     ) {}
 
-    async register(dto: RegisterDto): Promise<AuthResponse> {
-        const user = await this.usersService.create(dto);
-        const accessToken = this.generateToken(user);
-
-        return { user: this.toAuthUser(user), accessToken };
+    async login(dto: LoginDto): Promise<AuthResponseDto> {
+        const user = await this.authenticate(dto.email, dto.password);
+        return { user, accessToken: this.generateToken(user) };
     }
 
-    async login(dto: LoginDto): Promise<AuthResponse> {
-        const user = await this.authenticateUser(dto.email, dto.password);
-        const accessToken = this.generateToken(user);
-
-        return { user: this.toAuthUser(user), accessToken };
-    }
-
-    private toAuthUser(user: {
-        id: string;
-        fullName: string;
-        email: string;
-        role: UserRole;
-    }) {
-        return {
-            id: user.id,
-            name: user.fullName,
-            email: user.email,
-            role: user.role,
-        };
-    }
-
-    private generateToken(user: {
-        id: string;
-        email: string;
-        role: UserRole;
-    }): string {
+    private generateToken(user: AuthUser): string {
         const payload: JwtPayload = {
             sub: user.id,
             email: user.email,
@@ -55,17 +33,27 @@ export class AuthService {
         return this.jwtService.sign(payload);
     }
 
-    private async authenticateUser(email: string, password: string) {
-        const user = await this.usersService.findByEmail(email);
-        if (!user) throw new UnauthorizedException('Invalid credentials');
+    /** Unknown email, wrong password and disabled admin all fail the same way. */
+    private async authenticate(
+        email: string,
+        password: string,
+    ): Promise<AuthUser> {
+        const admin = await this.usersService.findByEmail(email);
+        if (!admin) throw invalidCredentials();
 
         const passwordValid = await PasswordUtil.compare(
             password,
-            user.passwordHash,
+            admin.passwordHash,
         );
-        if (!passwordValid)
-            throw new UnauthorizedException('Invalid credentials');
+        if (!passwordValid || admin.status !== AdminStatus.active) {
+            throw invalidCredentials();
+        }
 
-        return user;
+        return {
+            id: admin.id,
+            name: admin.name,
+            email: admin.email,
+            role: admin.role,
+        };
     }
 }

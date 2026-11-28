@@ -1,117 +1,37 @@
-import {
-    ConflictException,
-    ForbiddenException,
-    Injectable,
-    NotFoundException,
-} from '@nestjs/common';
-import { UserRepo } from '../../../common/repos/user.repo.js';
-import { CacheService } from '../../../common/cache/cache.service.js';
-import { STATS_CACHE_VERSION_KEY } from '../../../common/enums/cache.js';
-import { RepoError } from '../../../common/errors/repo.error.js';
-import { PageQueryDto } from '../../../common/dto/index.js';
-import {
-    ADMIN_ONLY_FIELDS,
-    OWN_PROFILE_ONLY,
-    USER_EXISTS,
-    USER_NOT_FOUND,
-} from '../../../common/enums/auth.js';
-import {
-    RECORD_NOT_FOUND,
-    UNIQUE_VIOLATION,
-} from '../../../common/enums/prisma.js';
-import { User } from '../../../../generated/prisma/client.js';
-import { UserRole } from '../../../../generated/prisma/enums.js';
-import type { AuthUser } from '../../../common/security/index.js';
-import { PasswordUtil } from '../../../lib/password.js';
-import {
-    CreateUserDto,
-    UpdateUserDto,
-    UserResponse,
-    userSelect,
-} from './dto/index.js';
-
-const translateRepoError = (error: unknown): never => {
-    if (error instanceof RepoError && error.hasPrismaCode(UNIQUE_VIOLATION)) {
-        throw new ConflictException(USER_EXISTS);
-    }
-    if (error instanceof RepoError && error.hasPrismaCode(RECORD_NOT_FOUND)) {
-        throw new NotFoundException(USER_NOT_FOUND);
-    }
-    throw error;
-};
+import { Injectable } from '@nestjs/common';
+import { AdminUserRepo } from '../../../common/repos/admin-user.repo.js';
+import { AppException } from '../../../common/errors/app.exception.js';
+import { ErrorCode } from '../../../common/enums/error-codes.js';
+import { USER_NOT_FOUND } from '../../../common/enums/auth.js';
+import { AdminUser } from '../../../../generated/prisma/client.js';
+import { AdminUserResponse, adminUserSelect } from './dto/index.js';
 
 @Injectable()
 export class UsersService {
-    constructor(
-        private readonly userRepo: UserRepo,
-        private readonly cache: CacheService,
-    ) {}
+    constructor(private readonly adminUserRepo: AdminUserRepo) {}
 
-    async create(dto: CreateUserDto): Promise<UserResponse> {
-        const { password, ...rest } = dto;
-        const passwordHash = await PasswordUtil.hash(password);
-        const created = await this.userRepo
-            .create({ data: { ...rest, passwordHash }, select: userSelect })
-            .catch(translateRepoError);
-        await this.cache.incr(STATS_CACHE_VERSION_KEY);
-        return created;
-    }
-
-    async findAll(page: PageQueryDto): Promise<UserResponse[]> {
-        return this.userRepo.findMany({
-            select: userSelect,
-            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-            take: page.limit,
-            skip: page.offset,
+    async findById(id: string): Promise<AdminUserResponse | null> {
+        return this.adminUserRepo.findUnique({
+            where: { id },
+            select: adminUserSelect,
         });
     }
 
-    async findById(id: string): Promise<UserResponse | null> {
-        return this.userRepo.findUnique({ where: { id }, select: userSelect });
-    }
-
-    async findOne(id: string): Promise<UserResponse> {
-        const user = await this.findById(id);
-        if (!user) throw new NotFoundException(USER_NOT_FOUND);
-        return user;
-    }
-
-    async findByEmail(email: string): Promise<User | null> {
-        return this.userRepo.findUnique({ where: { email } });
-    }
-
-    async update(
-        caller: AuthUser,
-        id: string,
-        dto: UpdateUserDto,
-    ): Promise<UserResponse> {
-        this.assertMayUpdate(caller, id, dto);
-        const { password, ...changes } = dto;
-        const passwordHash = password
-            ? await PasswordUtil.hash(password)
-            : undefined;
-        return this.userRepo
-            .update({
-                where: { id },
-                data: { ...changes, passwordHash },
-                select: userSelect,
-            })
-            .catch(translateRepoError);
-    }
-
-    async remove(id: string): Promise<UserResponse> {
-        const deleted = await this.userRepo
-            .delete({ where: { id }, select: userSelect })
-            .catch(translateRepoError);
-        await this.cache.incr(STATS_CACHE_VERSION_KEY);
-        return deleted;
-    }
-
-    private assertMayUpdate(caller: AuthUser, id: string, dto: UpdateUserDto) {
-        if (caller.role === UserRole.ADMIN) return;
-        if (caller.id !== id) throw new ForbiddenException(OWN_PROFILE_ONLY);
-        if (dto.role !== undefined || dto.status !== undefined) {
-            throw new ForbiddenException(ADMIN_ONLY_FIELDS);
+    async findOne(id: string): Promise<AdminUserResponse> {
+        const admin = await this.findById(id);
+        if (!admin) {
+            throw new AppException(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                USER_NOT_FOUND,
+            );
         }
+        return admin;
+    }
+
+    /** Full row, for the password check only. Emails are stored lower-cased. */
+    async findByEmail(email: string): Promise<AdminUser | null> {
+        return this.adminUserRepo.findUnique({
+            where: { email: email.toLowerCase() },
+        });
     }
 }

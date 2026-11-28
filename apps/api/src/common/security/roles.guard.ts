@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { UserRole } from '../../../generated/prisma/enums.js';
+import { AdminRole } from '../../../generated/prisma/enums.js';
 import type { RequestWithUser } from '../interfaces/req.js';
 import { ROLES_KEY } from './roles.decorator.js';
 
@@ -9,7 +9,7 @@ export class RolesGuard implements CanActivate {
     constructor(private readonly reflector: Reflector) {}
 
     canActivate(context: ExecutionContext): boolean {
-        const requiredRoles = this.reflector.getAllAndOverride<UserRole[]>(
+        const requiredRoles = this.reflector.getAllAndOverride<AdminRole[]>(
             ROLES_KEY,
             [context.getHandler(), context.getClass()],
         );

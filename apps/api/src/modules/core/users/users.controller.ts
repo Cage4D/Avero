@@ -1,41 +1,15 @@
+import { Controller, Get, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UsersService } from './users.service.js';
-import { UserRole } from '../../../../generated/prisma/enums.js';
-import { CreateUserDto, UpdateUserDto, UserResponseDto } from './dto/index.js';
+import { AdminUserResponseDto } from './dto/index.js';
 import {
     CurrentUser,
     JwtAuthGuard,
-    Roles,
-    RolesGuard,
     type AuthUser,
 } from '../../../common/security/index.js';
 import { ApiEnvelope } from '../../../common/decorators/api-envelope.decorator.js';
-import { PageQueryDto } from '../../../common/dto/index.js';
-import { uuidPipe } from '../../../common/pipes/uuid.pipe.js';
-import {
-    ADMIN_ONLY_FIELDS,
-    OWN_PROFILE_ONLY,
-    USER_EXISTS,
-    USER_NOT_FOUND,
-} from '../../../common/enums/auth.js';
-import {
-    ApiTags,
-    ApiOperation,
-    ApiBearerAuth,
-    ApiParam,
-    ApiResponse,
-} from '@nestjs/swagger';
-
-import {
-    Controller,
-    Get,
-    Post,
-    Body,
-    Patch,
-    Param,
-    Delete,
-    Query,
-    UseGuards,
-} from '@nestjs/common';
+import { ApiErrors } from '../../../common/decorators/api-errors.decorator.js';
+import { ErrorCode } from '../../../common/enums/error-codes.js';
 
 @ApiTags('users')
 @ApiBearerAuth()
@@ -43,71 +17,12 @@ import {
 export class UsersController {
     constructor(private readonly usersService: UsersService) {}
 
-    @Post()
-    @Roles(UserRole.ADMIN)
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @ApiOperation({ summary: 'Create a new user (Admin only)' })
-    @ApiEnvelope(UserResponseDto, { status: 201 })
-    @ApiResponse({ status: 409, description: USER_EXISTS })
-    create(@Body() createUserDto: CreateUserDto) {
-        return this.usersService.create(createUserDto);
-    }
-
-    @Get()
-    @Roles(UserRole.ADMIN)
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @ApiOperation({ summary: 'Get all users (Admin only)' })
-    @ApiEnvelope(UserResponseDto, { isArray: true })
-    findAll(@Query() page: PageQueryDto) {
-        return this.usersService.findAll(page);
-    }
-
     @Get('me')
     @UseGuards(JwtAuthGuard)
-    @ApiOperation({ summary: 'Get current user profile' })
-    @ApiEnvelope(UserResponseDto)
-    @ApiResponse({ status: 404, description: USER_NOT_FOUND })
+    @ApiOperation({ summary: 'Get the signed-in admin' })
+    @ApiEnvelope(AdminUserResponseDto)
+    @ApiErrors(ErrorCode.UNAUTHORIZED, ErrorCode.RESOURCE_NOT_FOUND)
     getMe(@CurrentUser() user: AuthUser) {
         return this.usersService.findOne(user.id);
-    }
-
-    @Get(':id')
-    @UseGuards(JwtAuthGuard)
-    @ApiOperation({ summary: 'Get user by ID' })
-    @ApiParam({ name: 'id', format: 'uuid' })
-    @ApiEnvelope(UserResponseDto)
-    @ApiResponse({ status: 404, description: USER_NOT_FOUND })
-    findOne(@Param('id', uuidPipe) id: string) {
-        return this.usersService.findOne(id);
-    }
-
-    @Patch(':id')
-    @UseGuards(JwtAuthGuard)
-    @ApiOperation({ summary: 'Update user profile' })
-    @ApiParam({ name: 'id', format: 'uuid' })
-    @ApiEnvelope(UserResponseDto)
-    @ApiResponse({
-        status: 403,
-        description: `${OWN_PROFILE_ONLY}. ${ADMIN_ONLY_FIELDS}.`,
-    })
-    @ApiResponse({ status: 404, description: USER_NOT_FOUND })
-    @ApiResponse({ status: 409, description: USER_EXISTS })
-    update(
-        @CurrentUser() user: AuthUser,
-        @Param('id', uuidPipe) id: string,
-        @Body() updateUserDto: UpdateUserDto,
-    ) {
-        return this.usersService.update(user, id, updateUserDto);
-    }
-
-    @Delete(':id')
-    @Roles(UserRole.ADMIN)
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @ApiOperation({ summary: 'Delete user (Admin only)' })
-    @ApiParam({ name: 'id', format: 'uuid' })
-    @ApiEnvelope(UserResponseDto)
-    @ApiResponse({ status: 404, description: USER_NOT_FOUND })
-    remove(@Param('id', uuidPipe) id: string) {
-        return this.usersService.remove(id);
     }
 }

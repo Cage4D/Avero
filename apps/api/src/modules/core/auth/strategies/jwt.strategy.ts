@@ -7,6 +7,7 @@ import type {
     JwtPayload,
 } from '../../../../common/security/index.js';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { AdminStatus } from '../../../../../generated/prisma/enums.js';
 import {
     JWT_ALGORITHM,
     publicKeyFrom,
@@ -27,13 +28,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     async validate(payload: JwtPayload): Promise<AuthUser> {
-        const user = await this.usersService.findById(payload.sub);
-        if (!user) throw new UnauthorizedException();
+        const admin = await this.usersService.findById(payload.sub);
+        if (!admin || admin.status !== AdminStatus.active) {
+            throw new UnauthorizedException();
+        }
         return {
-            id: user.id,
-            role: user.role,
-            email: user.email,
-            name: user.fullName,
+            id: admin.id,
+            role: admin.role,
+            email: admin.email,
+            name: admin.name,
         };
     }
 }

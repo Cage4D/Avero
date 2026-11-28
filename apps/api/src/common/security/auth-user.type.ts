@@ -1,14 +1,14 @@
-import { UserRole } from '../../../generated/prisma/enums.js';
+import { AdminRole } from '../../../generated/prisma/enums.js';
 
 export interface JwtPayload {
     email: string;
     sub: string;
-    role: UserRole;
+    role: AdminRole;
 }
 
 export interface AuthUser {
     id: string;
     name: string;
     email: string;
-    role: UserRole;
+    role: AdminRole;
 }
