@@ -7,15 +7,18 @@ import {
     type User,
     UserAccountStatus,
     UserRole,
-} from 'generated/prisma/client';
-import type { AppModule as AppModuleClass } from '../src/app.module';
-import { configureApp } from '../src/app.setup';
-import { PrismaService } from '@common/database/prisma.service';
-import { UserRepo } from '@common/repos/user.repo';
-import { RepoError } from '@common/errors/repo.error';
-import { RECORD_NOT_FOUND, UNIQUE_VIOLATION } from '@common/enums/prisma';
-import { MetricsService } from '@common/observability/metrics.service';
-import { ReadinessService } from '@common/observability/readiness.service';
+} from '../generated/prisma/client.js';
+import type { AppModule as AppModuleClass } from '../src/app.module.js';
+import { configureApp } from '../src/app.setup.js';
+import { PrismaService } from '../src/common/database/prisma.service.js';
+import { UserRepo } from '../src/common/repos/user.repo.js';
+import { RepoError } from '../src/common/errors/repo.error.js';
+import {
+    RECORD_NOT_FOUND,
+    UNIQUE_VIOLATION,
+} from '../src/common/enums/prisma.js';
+import { MetricsService } from '../src/common/observability/metrics.service.js';
+import { ReadinessService } from '../src/common/observability/readiness.service.js';
 import { HttpStatus } from '@nestjs/common';
 
 export interface TestKeyPair {
@@ -218,7 +221,7 @@ export const bootTestApp = async (options?: {
         JWT_PUBLIC_KEY: keys.publicKeyB64,
         PORT: '5000',
         ADMIN_PORT: '6060',
-        FRONTEND_URL: 'http://localhost:3000',
+        CORS_ORIGINS: 'http://localhost:3000',
         THROTTLE_LIMIT: '1000',
         REDIS_URL: undefined,
         OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: undefined,

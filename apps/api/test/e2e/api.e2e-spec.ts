@@ -1,16 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus } from '@nestjs/common';
 import request from 'supertest';
-import { UserRole } from 'generated/prisma/enums';
-import { PasswordUtil } from '@lib/password';
+import { UserRole } from '../../generated/prisma/enums.js';
+import { PasswordUtil } from '../../src/lib/password.js';
 import {
     ADMIN_ONLY_FIELDS,
     OWN_PROFILE_ONLY,
     PASSWORD_MAX_LENGTH,
     USER_EXISTS,
-} from '@common/enums/auth';
-import { MAX_PAGE_SIZE } from '@common/enums/page';
-import { bootTestApp, type TestAppContext } from '../apitest';
+} from '../../src/common/enums/auth.js';
+import { MAX_PAGE_SIZE } from '../../src/common/enums/page.js';
+import { bootTestApp, type TestAppContext } from '../apitest.js';
+import { API_PREFIX } from '../../src/openapi.js';
 
 interface Envelope<T> {
     statusCode: number;
@@ -49,7 +50,7 @@ describe('API HTTP pipeline (e2e)', () => {
         });
 
         const loginRes = await request(ctx.httpServer)
-            .post('/api/auth/login')
+            .post(`/${API_PREFIX}/auth/login`)
             .send({ email: 'admin@example.com', password: SECRET })
             .expect(HttpStatus.OK);
         adminToken = (loginRes.body as Envelope<AuthData>).data.accessToken;
@@ -61,7 +62,7 @@ describe('API HTTP pipeline (e2e)', () => {
 
     it('wraps GET /api/health in the standard response envelope', async () => {
         const res = await request(ctx.httpServer)
-            .get('/api/health')
+            .get(`/${API_PREFIX}/health`)
             .expect(HttpStatus.OK);
         const body = res.body as Envelope<{ status: string }>;
 
@@ -71,7 +72,18 @@ describe('API HTTP pipeline (e2e)', () => {
         expect(typeof body.timestamp).toBe('string');
     });
 
-    it('registers, rejects duplicates with 409, and enforces password bounds with 422', async () => {
+    it('sends security headers on every response', async () => {
+        const res = await request(ctx.httpServer)
+            .get(`/${API_PREFIX}/health`)
+            .expect(HttpStatus.OK);
+
+        expect(res.headers['strict-transport-security']).toBeDefined();
+        expect(res.headers['x-content-type-options']).toBe('nosniff');
+        expect(res.headers['content-security-policy']).toBeDefined();
+        expect(res.headers['x-powered-by']).toBeUndefined();
+    });
+
+    it('registers, rejects duplicates with 409, and enforces password bounds with 400', async () => {
         const payload = {
             fullName: 'Ada Lovelace',
             email: 'ada@example.com',
@@ -79,28 +91,28 @@ describe('API HTTP pipeline (e2e)', () => {
         };
 
         const created = await request(ctx.httpServer)
-            .post('/api/auth/register')
+            .post(`/${API_PREFIX}/auth/register`)
             .send(payload)
             .expect(HttpStatus.CREATED);
         const token = (created.body as Envelope<AuthData>).data.accessToken;
 
         const dup = await request(ctx.httpServer)
-            .post('/api/auth/register')
+            .post(`/${API_PREFIX}/auth/register`)
             .send(payload)
             .expect(HttpStatus.CONFLICT);
         expect((dup.body as { message: string }).message).toBe(USER_EXISTS);
 
         await request(ctx.httpServer)
-            .post('/api/auth/register')
+            .post(`/${API_PREFIX}/auth/register`)
             .send({
                 ...payload,
                 email: 'long@example.com',
                 password: 'x'.repeat(PASSWORD_MAX_LENGTH + 1),
             })
-            .expect(HttpStatus.UNPROCESSABLE_ENTITY);
+            .expect(HttpStatus.BAD_REQUEST);
 
         const me = await request(ctx.httpServer)
-            .get('/api/users/me')
+            .get(`/${API_PREFIX}/users/me`)
             .set('Authorization', `Bearer ${token}`)
             .expect(HttpStatus.OK);
         expect((me.body as Envelope<UserData>).data.email).toBe(
@@ -110,26 +122,26 @@ describe('API HTTP pipeline (e2e)', () => {
 
     it('validates UUID path params, enforces RBAC, and paginates users', async () => {
         await request(ctx.httpServer)
-            .get('/api/users/not-a-uuid')
+            .get(`/${API_PREFIX}/users/not-a-uuid`)
             .set('Authorization', `Bearer ${adminToken}`)
-            .expect(HttpStatus.UNPROCESSABLE_ENTITY);
+            .expect(HttpStatus.BAD_REQUEST);
 
         await request(ctx.httpServer)
-            .get(`/api/users/${randomUUID()}`)
+            .get(`/${API_PREFIX}/users/${randomUUID()}`)
             .set('Authorization', `Bearer ${adminToken}`)
             .expect(HttpStatus.NOT_FOUND);
 
         await request(ctx.httpServer)
-            .get(`/api/users?limit=${MAX_PAGE_SIZE + 1}`)
+            .get(`/${API_PREFIX}/users?limit=${MAX_PAGE_SIZE + 1}`)
             .set('Authorization', `Bearer ${adminToken}`)
-            .expect(HttpStatus.UNPROCESSABLE_ENTITY);
+            .expect(HttpStatus.BAD_REQUEST);
 
         const page1 = await request(ctx.httpServer)
-            .get('/api/users?limit=1&offset=0')
+            .get(`/${API_PREFIX}/users?limit=1&offset=0`)
             .set('Authorization', `Bearer ${adminToken}`)
             .expect(HttpStatus.OK);
         const page2 = await request(ctx.httpServer)
-            .get('/api/users?limit=1&offset=1')
+            .get(`/${API_PREFIX}/users?limit=1&offset=1`)
             .set('Authorization', `Bearer ${adminToken}`)
             .expect(HttpStatus.OK);
 
@@ -142,7 +154,7 @@ describe('API HTTP pipeline (e2e)', () => {
 
     it('enforces self-only and admin-only field restrictions on PATCH /api/users/:id', async () => {
         const reg = await request(ctx.httpServer)
-            .post('/api/auth/register')
+            .post(`/${API_PREFIX}/auth/register`)
             .send({
                 fullName: 'Alan Turing',
                 email: 'alan@example.com',
@@ -152,7 +164,7 @@ describe('API HTTP pipeline (e2e)', () => {
         const { user, accessToken } = (reg.body as Envelope<AuthData>).data;
 
         const promote = await request(ctx.httpServer)
-            .patch(`/api/users/${user.id}`)
+            .patch(`/${API_PREFIX}/users/${user.id}`)
             .set('Authorization', `Bearer ${accessToken}`)
             .send({ role: UserRole.ADMIN })
             .expect(HttpStatus.FORBIDDEN);
@@ -161,7 +173,7 @@ describe('API HTTP pipeline (e2e)', () => {
         );
 
         const editOther = await request(ctx.httpServer)
-            .patch(`/api/users/${randomUUID()}`)
+            .patch(`/${API_PREFIX}/users/${randomUUID()}`)
             .set('Authorization', `Bearer ${accessToken}`)
             .send({ bio: 'nope' })
             .expect(HttpStatus.FORBIDDEN);
@@ -170,20 +182,20 @@ describe('API HTTP pipeline (e2e)', () => {
         );
 
         await request(ctx.httpServer)
-            .patch(`/api/users/${user.id}`)
+            .patch(`/${API_PREFIX}/users/${user.id}`)
             .set('Authorization', `Bearer ${accessToken}`)
             .send({ bio: 'Mathematician' })
             .expect(HttpStatus.OK);
 
         await request(ctx.httpServer)
-            .get('/api/users')
+            .get(`/${API_PREFIX}/users`)
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(HttpStatus.FORBIDDEN);
     });
 
     it('serves admin stats endpoints', async () => {
         const total = await request(ctx.httpServer)
-            .get('/api/stats/users/total?period=month')
+            .get(`/${API_PREFIX}/stats/users/total?period=month`)
             .set('Authorization', `Bearer ${adminToken}`)
             .expect(HttpStatus.OK);
         expect(
@@ -191,7 +203,7 @@ describe('API HTTP pipeline (e2e)', () => {
         ).toBeGreaterThanOrEqual(2);
 
         const series = await request(ctx.httpServer)
-            .get('/api/stats/users/series?period=day')
+            .get(`/${API_PREFIX}/stats/users/series?period=day`)
             .set('Authorization', `Bearer ${adminToken}`)
             .expect(HttpStatus.OK);
         expect(

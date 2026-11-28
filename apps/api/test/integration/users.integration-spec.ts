@@ -10,12 +10,13 @@ import {
     RedisContainer,
     type StartedRedisContainer,
 } from '@testcontainers/redis';
-import { UserAccountStatus, UserRole } from 'generated/prisma/enums';
-import { PrismaService } from '@common/database/prisma.service';
-import { PasswordUtil } from '@lib/password';
-import { USER_EXISTS } from '@common/enums/auth';
-import { MAX_PAGE_SIZE } from '@common/enums/page';
-import { bootTestApp, type TestAppContext } from '../apitest';
+import { UserAccountStatus, UserRole } from '../../generated/prisma/enums.js';
+import { PrismaService } from '../../src/common/database/prisma.service.js';
+import { PasswordUtil } from '../../src/lib/password.js';
+import { USER_EXISTS } from '../../src/common/enums/auth.js';
+import { MAX_PAGE_SIZE } from '../../src/common/enums/page.js';
+import { bootTestApp, type TestAppContext } from '../apitest.js';
+import { API_PREFIX } from '../../src/openapi.js';
 
 interface Envelope<T> {
     statusCode: number;
@@ -53,7 +54,11 @@ describe('Users, stats cache, and rate limiting against Postgres + Redis (integr
 
         const databaseUrl = pgContainer.getConnectionUri();
         execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
-            env: { ...process.env, DATABASE_URL: databaseUrl },
+            env: {
+                ...process.env,
+                DATABASE_URL: databaseUrl,
+                DIRECT_URL: databaseUrl,
+            },
             stdio: 'pipe',
             shell: process.platform === 'win32',
         });
@@ -86,7 +91,7 @@ describe('Users, stats cache, and rate limiting against Postgres + Redis (integr
             },
         });
         const login = await request(ctx.httpServer)
-            .post('/api/auth/login')
+            .post(`/${API_PREFIX}/auth/login`)
             .send({ email, password: SECRET })
             .expect(HttpStatus.OK);
         return (login.body as Envelope<AuthData>).data.accessToken;
@@ -109,24 +114,24 @@ describe('Users, stats cache, and rate limiting against Postgres + Redis (integr
         };
 
         await request(ctx.httpServer)
-            .post('/api/auth/register')
+            .post(`/${API_PREFIX}/auth/register`)
             .send(payload)
             .expect(HttpStatus.CREATED);
 
         const dup = await request(ctx.httpServer)
-            .post('/api/auth/register')
+            .post(`/${API_PREFIX}/auth/register`)
             .send(payload)
             .expect(HttpStatus.CONFLICT);
         expect((dup.body as { message: string }).message).toBe(USER_EXISTS);
 
         const login = await request(ctx.httpServer)
-            .post('/api/auth/login')
+            .post(`/${API_PREFIX}/auth/login`)
             .send({ email, password: SECRET })
             .expect(HttpStatus.OK);
         const token = (login.body as Envelope<AuthData>).data.accessToken;
 
         const me = await request(ctx.httpServer)
-            .get('/api/users/me')
+            .get(`/${API_PREFIX}/users/me`)
             .set('Authorization', `Bearer ${token}`)
             .expect(HttpStatus.OK);
         expect((me.body as Envelope<UserData>).data.email).toBe(email);
@@ -137,14 +142,14 @@ describe('Users, stats cache, and rate limiting against Postgres + Redis (integr
         const email = uniqueEmail();
 
         const beforeStats = await request(ctx.httpServer)
-            .get('/api/stats/users/total?period=month')
+            .get(`/${API_PREFIX}/stats/users/total?period=month`)
             .set('Authorization', `Bearer ${adminToken}`)
             .expect(HttpStatus.OK);
         const countBefore = (beforeStats.body as Envelope<{ total: number }>)
             .data.total;
 
         const createdRes = await request(ctx.httpServer)
-            .post('/api/users')
+            .post(`/${API_PREFIX}/users`)
             .set('Authorization', `Bearer ${adminToken}`)
             .send({
                 fullName: 'Alan Turing',
@@ -155,7 +160,7 @@ describe('Users, stats cache, and rate limiting against Postgres + Redis (integr
         const member = (createdRes.body as Envelope<UserData>).data;
 
         const afterStats = await request(ctx.httpServer)
-            .get('/api/stats/users/total?period=month')
+            .get(`/${API_PREFIX}/stats/users/total?period=month`)
             .set('Authorization', `Bearer ${adminToken}`)
             .expect(HttpStatus.OK);
         expect(
@@ -163,11 +168,11 @@ describe('Users, stats cache, and rate limiting against Postgres + Redis (integr
         ).toBe(countBefore + 1);
 
         const page1 = await request(ctx.httpServer)
-            .get('/api/users?limit=1&offset=0')
+            .get(`/${API_PREFIX}/users?limit=1&offset=0`)
             .set('Authorization', `Bearer ${adminToken}`)
             .expect(HttpStatus.OK);
         const page2 = await request(ctx.httpServer)
-            .get('/api/users?limit=1&offset=1')
+            .get(`/${API_PREFIX}/users?limit=1&offset=1`)
             .set('Authorization', `Bearer ${adminToken}`)
             .expect(HttpStatus.OK);
         expect((page1.body as Envelope<UserData[]>).data[0].id).not.toBe(
@@ -175,12 +180,12 @@ describe('Users, stats cache, and rate limiting against Postgres + Redis (integr
         );
 
         await request(ctx.httpServer)
-            .get(`/api/users?limit=${MAX_PAGE_SIZE + 1}`)
+            .get(`/${API_PREFIX}/users?limit=${MAX_PAGE_SIZE + 1}`)
             .set('Authorization', `Bearer ${adminToken}`)
-            .expect(HttpStatus.UNPROCESSABLE_ENTITY);
+            .expect(HttpStatus.BAD_REQUEST);
 
         const suspended = await request(ctx.httpServer)
-            .patch(`/api/users/${member.id}`)
+            .patch(`/${API_PREFIX}/users/${member.id}`)
             .set('Authorization', `Bearer ${adminToken}`)
             .send({ status: UserAccountStatus.SUSPENDED })
             .expect(HttpStatus.OK);
@@ -189,11 +194,11 @@ describe('Users, stats cache, and rate limiting against Postgres + Redis (integr
         );
 
         await request(ctx.httpServer)
-            .delete(`/api/users/${member.id}`)
+            .delete(`/${API_PREFIX}/users/${member.id}`)
             .set('Authorization', `Bearer ${adminToken}`)
             .expect(HttpStatus.OK);
         await request(ctx.httpServer)
-            .get(`/api/users/${member.id}`)
+            .get(`/${API_PREFIX}/users/${member.id}`)
             .set('Authorization', `Bearer ${adminToken}`)
             .expect(HttpStatus.NOT_FOUND);
     });
