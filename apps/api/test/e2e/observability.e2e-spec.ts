@@ -9,6 +9,9 @@ import {
 } from '../../src/common/observability/admin-server.js';
 import { bootTestApp, type TestAppContext } from '../apitest.js';
 import { API_PREFIX } from '../../src/openapi.js';
+import { NO_STORE } from '../../src/common/enums/cache.js';
+import { ErrorCode } from '../../src/common/enums/error-codes.js';
+import type { ErrorEnvelope } from '../../src/common/errors/app.exception.js';
 
 describe('Observability & rate limiting (e2e)', () => {
     let ctx: TestAppContext;
@@ -45,10 +48,12 @@ describe('Observability & rate limiting (e2e)', () => {
         const throttled = await request(ctx.httpServer)
             .get(`/${API_PREFIX}/health`)
             .expect(HttpStatus.TOO_MANY_REQUESTS);
-        expect(throttled.body).toMatchObject({
-            statusCode: HttpStatus.TOO_MANY_REQUESTS,
-            error: 'Too Many Requests',
-        });
+        expect((throttled.body as ErrorEnvelope).error.code).toBe(
+            ErrorCode.RATE_LIMITED,
+        );
+        expect(Number(throttled.headers['retry-after'])).toBeGreaterThan(0);
+        expect(throttled.headers['cache-control']).toBe(NO_STORE);
+        expect(throttled.headers['x-request-id']).toBeDefined();
 
         const admin = createAdminServer(ctx.metrics, ctx.readiness);
         await listenServer(admin, 0);
