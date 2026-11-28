@@ -1,6 +1,6 @@
 import { applyDecorators, Type } from '@nestjs/common';
 import { ApiExtraModels, ApiResponse, getSchemaPath } from '@nestjs/swagger';
-import { ApiEnvelopeDto } from '../dto/api-envelope.dto';
+import { ApiEnvelopeDto } from '../dto/api-envelope.dto.js';
 
 interface EnvelopeOptions {
     status?: number;

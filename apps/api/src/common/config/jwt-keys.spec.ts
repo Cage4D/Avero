@@ -1,6 +1,6 @@
 import { generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import type { ConfigService } from '@nestjs/config';
-import { JWT_ALGORITHM, privateKeyFrom, publicKeyFrom } from './jwt-keys';
+import { JWT_ALGORITHM, privateKeyFrom, publicKeyFrom } from './jwt-keys.js';
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', {
     modulusLength: 2048,

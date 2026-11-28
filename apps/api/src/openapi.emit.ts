@@ -1,9 +1,15 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule } from '@nestjs/swagger';
-import { API_PREFIX, documentOptions, swaggerConfig } from './openapi';
+import { API_PREFIX, documentOptions, swaggerConfig } from './openapi.js';
 
-const OUTPUT_PATH = 'openapi.json';
+// Runs from dist/src/ (see the openapi:export script) because tsc emits the
+// decorator metadata Swagger needs. The contract package owns the file.
+const OUTPUT_PATH = resolve(
+    __dirname,
+    '../../../../packages/contract/openapi.json',
+);
 const CHECK_MODE = process.argv.includes('--check');
 
 const PREVIEW_PLACEHOLDER = 'contract-preview';
@@ -38,7 +44,7 @@ async function emit() {
         documentOptions,
     );
 
-    const rendered = `${JSON.stringify(document, null, 4)}\n`;
+    const rendered = `${JSON.stringify(document, null, 2)}\n`;
     await app.close();
 
     if (CHECK_MODE) {
@@ -47,7 +53,7 @@ async function emit() {
             : '';
         if (current !== rendered) {
             process.stderr.write(
-                `${OUTPUT_PATH} is out of date — run pnpm openapi and commit the result\n`,
+                `${OUTPUT_PATH} is out of date — run pnpm contract:generate and commit the result\n`,
             );
             process.exit(1);
         }

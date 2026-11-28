@@ -5,16 +5,19 @@ import {
     HttpStatus,
     NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from 'generated/prisma/client';
-import { UserRole } from 'generated/prisma/enums';
-import { UserRepo } from '@common/repos/user.repo';
-import { CacheService } from '@common/cache/cache.service';
-import { STATS_CACHE_VERSION_KEY } from '@common/enums/cache';
-import { RepoError } from '@common/errors/repo.error';
-import { RECORD_NOT_FOUND, UNIQUE_VIOLATION } from '@common/enums/prisma';
-import { PasswordUtil } from '@lib/password';
-import type { AuthUser } from '@common/security';
-import { UsersService } from './users.service';
+import { Prisma } from '../../../../generated/prisma/client.js';
+import { UserRole } from '../../../../generated/prisma/enums.js';
+import { UserRepo } from '../../../common/repos/user.repo.js';
+import { CacheService } from '../../../common/cache/cache.service.js';
+import { STATS_CACHE_VERSION_KEY } from '../../../common/enums/cache.js';
+import { RepoError } from '../../../common/errors/repo.error.js';
+import {
+    RECORD_NOT_FOUND,
+    UNIQUE_VIOLATION,
+} from '../../../common/enums/prisma.js';
+import { PasswordUtil } from '../../../lib/password.js';
+import type { AuthUser } from '../../../common/security/index.js';
+import { UsersService } from './users.service.js';
 
 const DTO = {
     fullName: 'Ada Lovelace',

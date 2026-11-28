@@ -1,5 +1,5 @@
-import { Period } from '@common/enums/period';
-import { countByKey, periodKey, periodRange, periodSeries } from './period';
+import { Period } from '../common/enums/period.js';
+import { countByKey, periodKey, periodRange, periodSeries } from './period.js';
 
 const NOW = new Date('2026-09-22T08:17:00.000Z');
 

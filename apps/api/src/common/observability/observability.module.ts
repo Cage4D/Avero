@@ -1,7 +1,7 @@
 import { Global, Module } from '@nestjs/common';
-import { ObservabilityLoggerModule } from './logger.module';
-import { MetricsService } from './metrics.service';
-import { ReadinessService } from './readiness.service';
+import { ObservabilityLoggerModule } from './logger.module.js';
+import { MetricsService } from './metrics.service.js';
+import { ReadinessService } from './readiness.service.js';
 
 @Global()
 @Module({

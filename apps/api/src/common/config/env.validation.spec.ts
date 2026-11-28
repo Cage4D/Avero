@@ -1,10 +1,7 @@
-import { validateEnv } from './env.validation';
-import { DEFAULT_FRONTEND_URL, DEFAULT_PORT, NodeEnv } from '@common/enums/env';
-import {
-    DEFAULT_ADMIN_PORT,
-    DEFAULT_SERVICE_NAME,
-} from '@common/enums/observability';
-import { DEFAULT_THROTTLE_LIMIT } from '@common/enums/cache';
+import { validateEnv } from './env.validation.js';
+import { DEFAULT_CORS_ORIGINS, DEFAULT_PORT, NodeEnv } from '../enums/env.js';
+import { DEFAULT_SERVICE_NAME } from '../enums/observability.js';
+import { DEFAULT_THROTTLE_LIMIT } from '../enums/cache.js';
 
 const complete = {
     DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/app',
@@ -35,8 +32,8 @@ describe('environment validation', () => {
         const parsed = validateEnv(complete);
 
         expect(parsed.PORT).toBe(DEFAULT_PORT);
-        expect(parsed.ADMIN_PORT).toBe(DEFAULT_ADMIN_PORT);
-        expect(parsed.FRONTEND_URL).toBe(DEFAULT_FRONTEND_URL);
+        expect(parsed.ADMIN_PORT).toBeUndefined();
+        expect(parsed.CORS_ORIGINS).toEqual([DEFAULT_CORS_ORIGINS]);
         expect(parsed.NODE_ENV).toBe(NodeEnv.DEVELOPMENT);
         expect(parsed.REDIS_URL).toBeUndefined();
         expect(parsed.THROTTLE_LIMIT).toBe(DEFAULT_THROTTLE_LIMIT);
@@ -49,6 +46,7 @@ describe('environment validation', () => {
             ...complete,
             PORT: '8080',
             ADMIN_PORT: '9090',
+            CORS_ORIGINS: 'https://avero.example, https://admin.avero.example',
             NODE_ENV: 'production',
             REDIS_URL: 'redis://localhost:6379',
             THROTTLE_LIMIT: '250',
@@ -58,6 +56,10 @@ describe('environment validation', () => {
 
         expect(parsed.PORT).toBe(8080);
         expect(parsed.ADMIN_PORT).toBe(9090);
+        expect(parsed.CORS_ORIGINS).toEqual([
+            'https://avero.example',
+            'https://admin.avero.example',
+        ]);
         expect(parsed.NODE_ENV).toBe(NodeEnv.PRODUCTION);
         expect(parsed.REDIS_URL).toBe('redis://localhost:6379');
         expect(parsed.THROTTLE_LIMIT).toBe(250);
@@ -67,10 +69,13 @@ describe('environment validation', () => {
         );
     });
 
-    it('rejects a frontend URL that is not a URL', () => {
+    it('rejects a CORS origin that is not a URL', () => {
         expect(() =>
-            validateEnv({ ...complete, FRONTEND_URL: 'not-a-url' }),
-        ).toThrow(/FRONTEND_URL/);
+            validateEnv({
+                ...complete,
+                CORS_ORIGINS: 'https://avero.example,not-a-url',
+            }),
+        ).toThrow(/CORS_ORIGINS/);
     });
 
     it('rejects ADMIN_PORT equal to PORT', () => {

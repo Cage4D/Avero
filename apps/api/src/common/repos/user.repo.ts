@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { Prisma } from 'generated/prisma/client';
-import { RepoError } from '../errors/repo.error';
-import { PrismaService } from '@common/database/prisma.service';
+import { Prisma } from '../../../generated/prisma/client.js';
+import { RepoError } from '../errors/repo.error.js';
+import { PrismaService } from '../database/prisma.service.js';
 
 @Injectable()
 export class UserRepo {

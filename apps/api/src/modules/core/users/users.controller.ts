@@ -1,22 +1,22 @@
-import { UsersService } from './users.service';
-import { UserRole } from 'generated/prisma/enums';
-import { CreateUserDto, UpdateUserDto, UserResponseDto } from './dto';
+import { UsersService } from './users.service.js';
+import { UserRole } from '../../../../generated/prisma/enums.js';
+import { CreateUserDto, UpdateUserDto, UserResponseDto } from './dto/index.js';
 import {
     CurrentUser,
     JwtAuthGuard,
     Roles,
     RolesGuard,
     type AuthUser,
-} from '@common/security';
-import { ApiEnvelope } from '@common/decorators/api-envelope.decorator';
-import { PageQueryDto } from '@common/dto';
-import { uuidPipe } from '@common/pipes/uuid.pipe';
+} from '../../../common/security/index.js';
+import { ApiEnvelope } from '../../../common/decorators/api-envelope.decorator.js';
+import { PageQueryDto } from '../../../common/dto/index.js';
+import { uuidPipe } from '../../../common/pipes/uuid.pipe.js';
 import {
     ADMIN_ONLY_FIELDS,
     OWN_PROFILE_ONLY,
     USER_EXISTS,
     USER_NOT_FOUND,
-} from '@common/enums/auth';
+} from '../../../common/enums/auth.js';
 import {
     ApiTags,
     ApiOperation,

@@ -5,7 +5,7 @@ import { PgInstrumentation } from '@opentelemetry/instrumentation-pg';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { ATTR_SERVICE_NAME } from '@opentelemetry/semantic-conventions';
-import { DEFAULT_SERVICE_NAME } from '@common/enums/observability';
+import { DEFAULT_SERVICE_NAME } from '../enums/observability.js';
 
 export const startTracing = (): (() => Promise<void>) => {
     const endpoint = process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?.trim();

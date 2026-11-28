@@ -1,25 +1,27 @@
-import { stopTracing } from './instrument';
+import { stopTracing } from './instrument.js';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { SwaggerModule } from '@nestjs/swagger';
 import { Logger as NestLogger } from '@nestjs/common';
 import { Logger as PinoLogger } from 'nestjs-pino';
-import { AppModule } from './app.module';
-import { configureApp } from './app.setup';
+import { AppModule } from './app.module.js';
+import { configureApp } from './app.setup.js';
 import {
     API_PREFIX,
     DOCS_PATH,
     documentOptions,
     swaggerConfig,
-} from './openapi';
-import { METRICS_PATH, READY_PATH } from '@common/enums/observability';
+} from './openapi.js';
+import { METRICS_PATH, READY_PATH } from './common/enums/observability.js';
 import {
     closeServer,
     createAdminServer,
     listenServer,
-} from '@common/observability/admin-server';
-import { MetricsService } from '@common/observability/metrics.service';
-import { ReadinessService } from '@common/observability/readiness.service';
+} from './common/observability/admin-server.js';
+import { MetricsService } from './common/observability/metrics.service.js';
+import { ReadinessService } from './common/observability/readiness.service.js';
 
 const bootstrapLogger = new NestLogger('Bootstrap');
 
@@ -36,16 +38,26 @@ async function bootstrap() {
         swaggerConfig,
         documentOptions,
     );
-    SwaggerModule.setup(DOCS_PATH, app, document);
+    // Vercel's file tracing cannot follow the assets @nestjs/swagger reads from
+    // node_modules, so the build copies them next to src/ (scripts/copy-swagger-ui.mjs).
+    const swaggerUiPath = join(__dirname, '..', 'swagger-ui');
+    SwaggerModule.setup(DOCS_PATH, app, document, {
+        customSwaggerUiPath: existsSync(swaggerUiPath)
+            ? swaggerUiPath
+            : undefined,
+    });
 
     const port = config.getOrThrow<number>('PORT');
-    const adminPort = config.getOrThrow<number>('ADMIN_PORT');
+    const adminPort = config.get<number>('ADMIN_PORT');
 
-    const adminServer = createAdminServer(
-        app.get(MetricsService),
-        app.get(ReadinessService),
-    );
-    await listenServer(adminServer, adminPort);
+    let adminServer: ReturnType<typeof createAdminServer> | undefined;
+    if (adminPort !== undefined) {
+        adminServer = createAdminServer(
+            app.get(MetricsService),
+            app.get(ReadinessService),
+        );
+        await listenServer(adminServer, adminPort);
+    }
     await app.listen(port);
 
     let shuttingDown = false;
@@ -55,7 +67,7 @@ async function bootstrap() {
         logger.log(`Received ${signal}, shutting down gracefully`, 'Bootstrap');
         void Promise.allSettled([
             app.close(),
-            closeServer(adminServer),
+            adminServer ? closeServer(adminServer) : undefined,
             stopTracing(),
         ]).finally(() => process.exit(0));
     };
@@ -66,14 +78,16 @@ async function bootstrap() {
     const url = await app.getUrl();
     logger.log(`API running on ${url}/${API_PREFIX}`, 'Bootstrap');
     logger.log(`Swagger docs at ${url}/${DOCS_PATH}`, 'Bootstrap');
-    logger.log(
-        `Metrics at http://localhost:${adminPort}${METRICS_PATH}`,
-        'Bootstrap',
-    );
-    logger.log(
-        `Readiness at http://localhost:${adminPort}${READY_PATH}`,
-        'Bootstrap',
-    );
+    if (adminServer) {
+        logger.log(
+            `Metrics at http://localhost:${adminPort}${METRICS_PATH}`,
+            'Bootstrap',
+        );
+        logger.log(
+            `Readiness at http://localhost:${adminPort}${READY_PATH}`,
+            'Bootstrap',
+        );
+    }
 }
 
 void bootstrap().catch((err: unknown) => {

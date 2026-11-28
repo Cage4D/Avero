@@ -1,4 +1,4 @@
-import { UserRepo } from './user.repo';
+import { UserRepo } from './user.repo.js';
 import { Global, Module } from '@nestjs/common';
 
 const repos = [UserRepo];

@@ -1,1 +1,1 @@
-export * from './req';
+export * from './req.js';

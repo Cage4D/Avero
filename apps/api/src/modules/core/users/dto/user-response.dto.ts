@@ -1,6 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Prisma } from 'generated/prisma/client';
-import { UserAccountStatus, UserRole } from 'generated/prisma/enums';
+import { Prisma } from '../../../../../generated/prisma/client.js';
+import {
+    UserAccountStatus,
+    UserRole,
+} from '../../../../../generated/prisma/enums.js';
 
 export class UserResponseDto {
     @ApiProperty()
@@ -21,10 +24,10 @@ export class UserResponseDto {
     @ApiProperty({ type: String, nullable: true })
     bio: string | null;
 
-    @ApiProperty({ enum: UserRole })
+    @ApiProperty({ enum: UserRole, enumName: 'UserRole' })
     role: UserRole;
 
-    @ApiProperty({ enum: UserAccountStatus })
+    @ApiProperty({ enum: UserAccountStatus, enumName: 'UserAccountStatus' })
     status: UserAccountStatus;
 
     @ApiProperty({ format: 'date-time' })

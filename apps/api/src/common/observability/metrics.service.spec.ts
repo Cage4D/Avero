@@ -1,4 +1,4 @@
-import { MetricsService } from './metrics.service';
+import { MetricsService } from './metrics.service.js';
 
 describe('MetricsService', () => {
     it('records HTTP request counts and durations in Prometheus format', async () => {

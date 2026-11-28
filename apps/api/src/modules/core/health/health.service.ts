@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { HealthResponseDto } from './dto';
-import { HealthStatus } from '@common/enums/health';
+import { HealthResponseDto } from './dto/index.js';
+import { HealthStatus } from '../../../common/enums/health.js';
 
 @Injectable()
 export class HealthService {

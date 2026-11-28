@@ -1,5 +1,5 @@
 import { HttpException } from '@nestjs/common';
-import { Prisma } from 'generated/prisma/client';
+import { Prisma } from '../../../generated/prisma/client.js';
 
 export class RepoError extends HttpException {
     constructor(message: string, errorCode: number, cause?: unknown) {

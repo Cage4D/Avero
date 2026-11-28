@@ -1,6 +1,6 @@
 import { IsISO8601, IsOptional } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { SeriesQueryDto } from './series-query.dto';
+import { SeriesQueryDto } from './series-query.dto.js';
 
 export class TotalQueryDto extends SeriesQueryDto {
     @ApiProperty({

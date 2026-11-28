@@ -1,7 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@common/enums/page';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '../enums/page.js';
 
 export class PageQueryDto {
     @ApiProperty({

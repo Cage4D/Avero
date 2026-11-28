@@ -7,7 +7,10 @@ import {
     IsOptional,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@common/enums/auth';
+import {
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
+} from '../../../../common/enums/auth.js';
 
 export class RegisterDto {
     @ApiProperty({ example: 'John Doe' })

@@ -7,7 +7,7 @@ import {
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import type { Response } from 'express';
-import { ApiEnvelopeDto } from '@common/dto';
+import { ApiEnvelopeDto } from '../dto/index.js';
 
 export type ApiResponse<T> = ApiEnvelopeDto & { data: T };
 

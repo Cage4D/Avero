@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
-import { ReadinessService } from '@common/observability/readiness.service';
+import { ReadinessService } from '../observability/readiness.service.js';
 
 interface MemoryEntry {
     value: string;

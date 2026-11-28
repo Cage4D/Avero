@@ -1,6 +1,6 @@
 import { Global, Module } from '@nestjs/common';
-import { CacheService } from './cache.service';
-import { RedisThrottlerStorage } from './throttler.storage';
+import { CacheService } from './cache.service.js';
+import { RedisThrottlerStorage } from './throttler.storage.js';
 
 @Global()
 @Module({

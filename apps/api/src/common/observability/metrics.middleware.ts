@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { MetricsService } from './metrics.service';
+import type { MetricsService } from './metrics.service.js';
 
 const UNMATCHED_ROUTE = 'unmatched';
 const NS_PER_SECOND = 1e9;

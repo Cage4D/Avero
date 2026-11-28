@@ -1,1 +1,1 @@
-export * from './health-response.dto';
+export * from './health-response.dto.js';

@@ -3,12 +3,12 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
 import { isSpanContextValid, trace } from '@opentelemetry/api';
-import { NodeEnv } from '@common/enums/env';
+import { NodeEnv } from '../enums/env.js';
 import {
     REQUEST_ID_HEADER,
     REQUEST_ID_HEADER_LOWER,
-} from '@common/enums/observability';
-import { resolveRequestId } from './request-id';
+} from '../enums/observability.js';
+import { resolveRequestId } from './request-id.js';
 
 const activeTraceProps = (): Record<string, string> => {
     const spanContext = trace.getActiveSpan()?.spanContext();

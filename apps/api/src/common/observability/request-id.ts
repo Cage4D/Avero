@@ -4,7 +4,7 @@ import {
     MAX_REQUEST_ID_LENGTH,
     REQUEST_ID_HEADER,
     REQUEST_ID_HEADER_LOWER,
-} from '@common/enums/observability';
+} from '../enums/observability.js';
 
 const SAFE_REQUEST_ID = /^[a-zA-Z0-9._-]+$/;
 

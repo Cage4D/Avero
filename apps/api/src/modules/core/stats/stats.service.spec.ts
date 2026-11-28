@@ -1,10 +1,10 @@
-import { Period } from '@common/enums/period';
-import { STATS_CACHE_VERSION_KEY } from '@common/enums/cache';
-import { CacheService } from '@common/cache/cache.service';
+import { Period } from '../../../common/enums/period.js';
+import { STATS_CACHE_VERSION_KEY } from '../../../common/enums/cache.js';
+import { CacheService } from '../../../common/cache/cache.service.js';
 import type { ConfigService } from '@nestjs/config';
-import type { ReadinessService } from '@common/observability/readiness.service';
-import { StatsService } from './stats.service';
-import type { UserRepo } from '@common/repos/user.repo';
+import type { ReadinessService } from '../../../common/observability/readiness.service.js';
+import { StatsService } from './stats.service.js';
+import type { UserRepo } from '../../../common/repos/user.repo.js';
 
 const NOW = new Date('2026-09-22T08:17:00.000Z');
 

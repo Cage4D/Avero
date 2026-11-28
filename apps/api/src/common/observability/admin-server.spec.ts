@@ -1,9 +1,13 @@
 import type { AddressInfo } from 'node:net';
 import { HttpStatus } from '@nestjs/common';
-import type { PrismaService } from '@common/database/prisma.service';
-import { MetricsService } from './metrics.service';
-import { ReadinessService } from './readiness.service';
-import { closeServer, createAdminServer, listenServer } from './admin-server';
+import type { PrismaService } from '../database/prisma.service.js';
+import { MetricsService } from './metrics.service.js';
+import { ReadinessService } from './readiness.service.js';
+import {
+    closeServer,
+    createAdminServer,
+    listenServer,
+} from './admin-server.js';
 
 describe('admin server', () => {
     it('serves Prometheus metrics on /metrics and readiness on /ready', async () => {

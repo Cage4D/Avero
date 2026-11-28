@@ -4,9 +4,7 @@ export const REQUEST_ID_HEADER_LOWER = 'x-request-id';
 
 export const MAX_REQUEST_ID_LENGTH = 128;
 
-export const DEFAULT_ADMIN_PORT = 6060;
-
-export const DEFAULT_SERVICE_NAME = 'nest-setup-api';
+export const DEFAULT_SERVICE_NAME = 'avero-api';
 
 export const METRICS_PATH = '/metrics';
 

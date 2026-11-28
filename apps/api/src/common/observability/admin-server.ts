@@ -1,8 +1,8 @@
 import { createServer, type Server } from 'node:http';
 import { HttpStatus } from '@nestjs/common';
-import { METRICS_PATH, READY_PATH } from '@common/enums/observability';
-import type { MetricsService } from './metrics.service';
-import type { ReadinessService } from './readiness.service';
+import { METRICS_PATH, READY_PATH } from '../enums/observability.js';
+import type { MetricsService } from './metrics.service.js';
+import type { ReadinessService } from './readiness.service.js';
 
 export const createAdminServer = (
     metrics: MetricsService,

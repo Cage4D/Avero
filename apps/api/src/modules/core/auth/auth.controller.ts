@@ -1,10 +1,13 @@
-import { AuthService } from './auth.service';
-import { LoginDto, RegisterDto, AuthResponseDto } from './dto';
+import { AuthService } from './auth.service.js';
+import { LoginDto, RegisterDto, AuthResponseDto } from './dto/index.js';
 import { ApiTags, ApiResponse, ApiOperation } from '@nestjs/swagger';
 import { Post, Body, HttpCode, Controller, HttpStatus } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ApiEnvelope } from '@common/decorators/api-envelope.decorator';
-import { AUTH_THROTTLE_LIMIT, THROTTLE_TTL_MS } from '@common/enums/cache';
+import { ApiEnvelope } from '../../../common/decorators/api-envelope.decorator.js';
+import {
+    AUTH_THROTTLE_LIMIT,
+    THROTTLE_TTL_MS,
+} from '../../../common/enums/cache.js';
 
 @ApiTags('auth')
 @Throttle({ default: { ttl: THROTTLE_TTL_MS, limit: AUTH_THROTTLE_LIMIT } })

@@ -4,23 +4,31 @@ import {
     Injectable,
     NotFoundException,
 } from '@nestjs/common';
-import { UserRepo } from '@common/repos/user.repo';
-import { CacheService } from '@common/cache/cache.service';
-import { STATS_CACHE_VERSION_KEY } from '@common/enums/cache';
-import { RepoError } from '@common/errors/repo.error';
-import { PageQueryDto } from '@common/dto';
+import { UserRepo } from '../../../common/repos/user.repo.js';
+import { CacheService } from '../../../common/cache/cache.service.js';
+import { STATS_CACHE_VERSION_KEY } from '../../../common/enums/cache.js';
+import { RepoError } from '../../../common/errors/repo.error.js';
+import { PageQueryDto } from '../../../common/dto/index.js';
 import {
     ADMIN_ONLY_FIELDS,
     OWN_PROFILE_ONLY,
     USER_EXISTS,
     USER_NOT_FOUND,
-} from '@common/enums/auth';
-import { RECORD_NOT_FOUND, UNIQUE_VIOLATION } from '@common/enums/prisma';
-import { User } from 'generated/prisma/client';
-import { UserRole } from 'generated/prisma/enums';
-import type { AuthUser } from '@common/security';
-import { PasswordUtil } from '@lib/password';
-import { CreateUserDto, UpdateUserDto, UserResponse, userSelect } from './dto';
+} from '../../../common/enums/auth.js';
+import {
+    RECORD_NOT_FOUND,
+    UNIQUE_VIOLATION,
+} from '../../../common/enums/prisma.js';
+import { User } from '../../../../generated/prisma/client.js';
+import { UserRole } from '../../../../generated/prisma/enums.js';
+import type { AuthUser } from '../../../common/security/index.js';
+import { PasswordUtil } from '../../../lib/password.js';
+import {
+    CreateUserDto,
+    UpdateUserDto,
+    UserResponse,
+    userSelect,
+} from './dto/index.js';
 
 const translateRepoError = (error: unknown): never => {
     if (error instanceof RepoError && error.hasPrismaCode(UNIQUE_VIOLATION)) {

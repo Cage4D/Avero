@@ -1,4 +1,4 @@
 import 'dotenv/config';
-import { startTracing } from '@common/observability/tracing';
+import { startTracing } from './common/observability/tracing.js';
 
 export const stopTracing = startTracing();

@@ -1,3 +1,3 @@
-export * from './api-envelope.dto';
-export * from './api-error.dto';
-export * from './page-query.dto';
+export * from './api-envelope.dto.js';
+export * from './api-error.dto.js';
+export * from './page-query.dto.js';

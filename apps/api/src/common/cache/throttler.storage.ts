@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ThrottlerStorage } from '@nestjs/throttler';
 import type { ThrottlerStorageRecord } from '@nestjs/throttler/dist/throttler-storage-record.interface';
-import { CacheService } from './cache.service';
+import { CacheService } from './cache.service.js';
 
 const INCREMENT_SCRIPT = `
 local hits = redis.call('INCR', KEYS[1])

@@ -1,3 +1,3 @@
-export * from './register.dto';
-export * from './login.dto';
-export * from './auth-response.dto';
+export * from './register.dto.js';
+export * from './login.dto.js';
+export * from './auth-response.dto.js';

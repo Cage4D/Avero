@@ -1,15 +1,22 @@
 import { z } from 'zod';
-import { DEFAULT_FRONTEND_URL, DEFAULT_PORT, NodeEnv } from '@common/enums/env';
-import {
-    DEFAULT_ADMIN_PORT,
-    DEFAULT_SERVICE_NAME,
-} from '@common/enums/observability';
-import { DEFAULT_THROTTLE_LIMIT } from '@common/enums/cache';
+import { DEFAULT_CORS_ORIGINS, DEFAULT_PORT, NodeEnv } from '../enums/env.js';
+import { DEFAULT_SERVICE_NAME } from '../enums/observability.js';
+import { DEFAULT_THROTTLE_LIMIT } from '../enums/cache.js';
 
 const blankAsAbsent = (value: unknown): unknown =>
     typeof value === 'string' && value.trim() === '' ? undefined : value;
 
 const requiredSecret = z.preprocess(blankAsAbsent, z.string().min(1));
+
+const originList = z
+    .string()
+    .transform((value) =>
+        value
+            .split(',')
+            .map((origin) => origin.trim())
+            .filter(Boolean),
+    )
+    .pipe(z.array(z.url()).min(1));
 
 const envSchema = z
     .object({
@@ -24,13 +31,15 @@ const envSchema = z
             blankAsAbsent,
             z.coerce.number().int().positive().default(DEFAULT_PORT),
         ),
+        // Optional: serverless hosts (Vercel) expose one port, so the
+        // metrics/readiness server only starts where ADMIN_PORT is set.
         ADMIN_PORT: z.preprocess(
             blankAsAbsent,
-            z.coerce.number().int().positive().default(DEFAULT_ADMIN_PORT),
+            z.coerce.number().int().positive().optional(),
         ),
-        FRONTEND_URL: z.preprocess(
+        CORS_ORIGINS: z.preprocess(
             blankAsAbsent,
-            z.url().default(DEFAULT_FRONTEND_URL),
+            originList.default([DEFAULT_CORS_ORIGINS]),
         ),
         REDIS_URL: z.preprocess(blankAsAbsent, z.url().optional()),
         THROTTLE_LIMIT: z.preprocess(

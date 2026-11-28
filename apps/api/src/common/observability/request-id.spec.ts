@@ -1,5 +1,5 @@
-import { MAX_REQUEST_ID_LENGTH } from '@common/enums/observability';
-import { resolveRequestId } from './request-id';
+import { MAX_REQUEST_ID_LENGTH } from '../enums/observability.js';
+import { resolveRequestId } from './request-id.js';
 
 const UUID_PATTERN =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
