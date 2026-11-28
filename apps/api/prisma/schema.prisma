@@ -8,33 +8,51 @@ datasource db {
   provider = "postgresql"
 }
 
-enum UserRole {
-  ADMIN
-  USER
+// ─── Admin (Phase 3 D-13, D-15) ──────────────────────────────────────────────
+
+enum AdminRole {
+  admin
 }
 
-enum UserAccountStatus {
-  ACTIVE
-  PENDING
-  SUSPENDED
+enum AdminStatus {
+  active
+  disabled
 }
 
-model User {
-  id String @id @default(uuid())
+model AdminUser {
+  id              String              @id @default(uuid())
+  /// Stored lower-cased.
+  email           String              @unique
+  name            String
+  passwordHash    String
+  role            AdminRole           @default(admin)
+  status          AdminStatus         @default(active)
+  lastLoginAt     DateTime?
+  sessions        AdminSession[]
+  notes           EnquiryNote[]
+  revisions       CatalogueRevision[]
+  articlesCreated Article[]           @relation("articleCreatedBy")
+  articlesUpdated Article[]           @relation("articleUpdatedBy")
+  assetVersions   AssetVersion[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+}
 
-  fullName     String
-  email        String            @unique
-  passwordHash String
-  phoneNumber  String?
-  avatar       String?
-  bio          String?
-  updatedAt    DateTime          @updatedAt
-  createdAt    DateTime          @default(now())
-  lastActive   DateTime?         @default(now())
-  role         UserRole          @default(USER)
-  status       UserAccountStatus @default(ACTIVE)
+model AdminSession {
+  id                String    @id @default(cuid())
+  admin             AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  adminId           String
+  refreshTokenHash  String    @unique
+  previousTokenHash String?
+  expiresAt         DateTime
+  absoluteExpiresAt DateTime
+  revokedAt         DateTime?
+  userAgent         String?
+  ip                String?
+  createdAt         DateTime  @default(now())
+  lastUsedAt        DateTime  @default(now())
 
-  @@index([createdAt])
+  @@index([adminId])
 }
 
 // ─── Catalogue (Phase 3 D-01 to D-06, D-14) ─────────────────────────────────
@@ -57,15 +75,16 @@ enum RuleType {
 }
 
 model Model {
-  id        String      @id @default(cuid())
-  code      String      @unique
+  id        String         @id @default(cuid())
+  code      String         @unique
   name      String
   tagline   String?
-  status    ModelStatus @default(teaser)
-  sortOrder Int         @default(0)
+  status    ModelStatus    @default(teaser)
+  sortOrder Int            @default(0)
   trims     Trim[]
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  assets    AssetVersion[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 
   @@index([sortOrder])
 }
@@ -81,6 +100,7 @@ model Trim {
   sortOrder Int          @default(0)
   options   TrimOption[]
   rules     OptionRule[]
+  builds    Build[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
@@ -143,10 +163,179 @@ model OptionRule {
   @@index([targetOptionId])
 }
 
-/// changedById references AdminUser (D-13) once OD-06 lands; null for seed.
 model CatalogueRevision {
-  version     Int      @id
+  version     Int        @id
+  changedBy   AdminUser? @relation(fields: [changedById], references: [id])
   changedById String?
   summary     String
-  createdAt   DateTime @default(now())
+  createdAt   DateTime   @default(now())
+}
+
+// ─── Builds and leads (Phase 3 D-07 to D-09) ────────────────────────────────
+
+enum EnquiryType {
+  general
+  vehicle
+  test_drive
+}
+
+enum EnquiryStatus {
+  new
+  contacted
+  scheduled
+  closed
+}
+
+/// Placeholder names for the fixed fictional showroom list (A-08).
+enum Showroom {
+  lisbon_atelier
+  milan_studio
+  munich_gallery
+}
+
+/// Immutable snapshot (BR-16, BR-17): no updatedAt.
+model Build {
+  id                  String    @id @default(cuid())
+  code                String    @unique
+  trim                Trim      @relation(fields: [trimId], references: [id])
+  trimId              String
+  trimCode            String
+  selectedOptionCodes String[]
+  includedOptionCodes String[]
+  basePrice           Int
+  optionsPrice        Int
+  totalPrice          Int
+  currency            String    @default("EUR")
+  rulesVersion        Int
+  enquiries           Enquiry[]
+  createdAt           DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([trimId, createdAt])
+}
+
+model Enquiry {
+  id            String        @id @default(cuid())
+  type          EnquiryType
+  name          String
+  email         String
+  phone         String?
+  message       String
+  build         Build?        @relation(fields: [buildId], references: [id])
+  buildId       String?
+  preferredDate DateTime?     @db.Date
+  showroom      Showroom?
+  consent       Boolean
+  consentAt     DateTime
+  status        EnquiryStatus @default(new)
+  notes         EnquiryNote[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([type, createdAt])
+  @@index([createdAt])
+}
+
+/// Append-only (A-05).
+model EnquiryNote {
+  id        String    @id @default(cuid())
+  enquiry   Enquiry   @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  enquiryId String
+  author    AdminUser @relation(fields: [authorId], references: [id])
+  authorId  String
+  body      String
+  createdAt DateTime  @default(now())
+}
+
+// ─── Journal (Phase 3 D-10) ─────────────────────────────────────────────────
+
+enum ArticleCategory {
+  design
+  engineering
+  announcements
+}
+
+enum ArticleStatus {
+  draft
+  scheduled
+  published
+}
+
+model Article {
+  id              String          @id @default(cuid())
+  slug            String          @unique
+  title           String
+  excerpt         String
+  category        ArticleCategory
+  coverImageUrl   String
+  /// TipTap document, allow-listed nodes only (BR-27).
+  body            Json
+  authorName      String
+  status          ArticleStatus   @default(draft)
+  publishedAt     DateTime?
+  metaTitle       String?
+  metaDescription String?
+  ogImageUrl      String?
+  revalidatedAt   DateTime?
+  createdBy       AdminUser       @relation("articleCreatedBy", fields: [createdById], references: [id])
+  createdById     String
+  updatedBy       AdminUser       @relation("articleUpdatedBy", fields: [updatedById], references: [id])
+  updatedById     String
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([category, status, publishedAt])
+}
+
+// ─── 3D assets (Phase 3 D-11, D-12) ─────────────────────────────────────────
+
+enum AssetTier {
+  desktop
+  mobile
+  poster
+}
+
+enum AssetStatus {
+  pending
+  verified
+  flagged
+  rejected
+}
+
+/// INV-08: at most one live version per model, enforced by the partial unique
+/// index "AssetVersion_modelId_live_key" added in raw SQL in the migration.
+model AssetVersion {
+  id             String      @id @default(cuid())
+  model          Model       @relation(fields: [modelId], references: [id])
+  modelId        String
+  version        String
+  environmentUrl String
+  variants       String[]
+  missingCodes   String[]
+  extraVariants  String[]
+  status         AssetStatus @default(pending)
+  warnings       Json        @default("[]")
+  isLive         Boolean     @default(false)
+  files          AssetFile[]
+  createdBy      AdminUser   @relation(fields: [createdById], references: [id])
+  createdById    String
+  createdAt      DateTime    @default(now())
+  liveAt         DateTime?
+
+  @@unique([modelId, version])
+}
+
+model AssetFile {
+  id          String       @id @default(cuid())
+  version     AssetVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  versionId   String
+  tier        AssetTier
+  url         String
+  bytes       Int
+  checksum    String
+  contentType String
+
+  @@unique([versionId, tier])
 }

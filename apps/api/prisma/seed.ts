@@ -1,73 +1,64 @@
 import 'dotenv/config';
-import * as bcrypt from 'bcrypt';
-import { faker } from '@faker-js/faker';
 import { PrismaPg } from '@prisma/adapter-pg';
-import {
-    Prisma,
-    UserRole,
-    PrismaClient,
-    UserAccountStatus,
-} from '../generated/prisma/client.js';
+import { PrismaClient } from '../generated/prisma/client.js';
+import { parseSeedEnv } from '../src/common/config/seed-env.js';
+import { DEFAULT_SEED_ADMIN_NAME } from '../src/common/enums/seed.js';
+import { PasswordUtil } from '../src/lib/password.js';
+import { seedCatalogue } from './catalogue.seed.js';
+import { seedJournal } from './journal.seed.js';
+import { seedDemo } from './demo.seed.js';
 
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
-const prisma = new PrismaClient({ adapter });
-
-async function sqlRollback() {
-    console.error('\n🔄 Rolling back database...');
-    try {
-        await prisma.$executeRawUnsafe(`TRUNCATE TABLE "User" CASCADE;`);
-        console.error('✓ Database rolled back successfully');
-    } catch (error) {
-        console.error('❌ Rollback failed:', error);
-        console.error('Manual cleanup required. Run: npx prisma migrate reset');
-    }
-}
-
-function buildUser(overrides: Partial<Prisma.UserCreateInput>) {
-    return {
-        fullName: faker.person.fullName(),
-        email: faker.internet.email(),
-        passwordHash: bcrypt.hashSync('password123', 10),
-        avatar: faker.image.avatar(),
-        bio: faker.lorem.sentence(),
-        phoneNumber: faker.phone.number(),
-        role: UserRole.USER,
-        status: faker.helpers.enumValue(UserAccountStatus),
-        lastActive: faker.date.recent(),
-        ...overrides,
-    } satisfies Prisma.UserCreateInput;
-}
+const SEED_TX_TIMEOUT_MS = 30_000;
 
 async function main() {
+    // Validate before connecting, so a refused production seed writes nothing.
+    const env = parseSeedEnv(process.env);
+    const prisma = new PrismaClient({
+        adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+    });
+
     try {
         console.log('Seeding database...');
 
-        await prisma.user.create({
-            data: buildUser({
-                fullName: 'Admin User',
-                email: 'admin@example.com',
-                role: UserRole.ADMIN,
-                status: UserAccountStatus.ACTIVE,
-            }),
+        await prisma.$transaction(seedCatalogue, {
+            timeout: SEED_TX_TIMEOUT_MS,
         });
+        console.log('✓ Catalogue seeded');
 
-        for (let i = 0; i < 20; i++) {
-            await prisma.user.create({ data: buildUser({}) });
+        // Upsert by email; re-hashing on update rotates the password when
+        // SEED_ADMIN_PASSWORD changes.
+        const passwordHash = await PasswordUtil.hash(env.adminPassword);
+        const admin = await prisma.adminUser.upsert({
+            where: { email: env.adminEmail },
+            create: {
+                email: env.adminEmail,
+                name: DEFAULT_SEED_ADMIN_NAME,
+                passwordHash,
+            },
+            update: { passwordHash },
+            select: { id: true },
+        });
+        console.log(`✓ Admin ${env.adminEmail} seeded`);
+
+        await prisma.$transaction((tx) => seedJournal(tx, admin.id), {
+            timeout: SEED_TX_TIMEOUT_MS,
+        });
+        console.log('✓ Journal seeded');
+
+        if (env.demo) {
+            await prisma.$transaction(seedDemo, {
+                timeout: SEED_TX_TIMEOUT_MS,
+            });
+            console.log('✓ Demo builds and enquiries seeded');
         }
 
         console.log('\n✅ Database seeding completed successfully!');
-    } catch (error) {
-        console.error('\n❌ Seeding failed:', error);
-        await sqlRollback();
-        process.exit(1);
+    } finally {
+        await prisma.$disconnect();
     }
 }
 
-main()
-    .catch((err) => {
-        console.error('Unexpected error:', err);
-        process.exit(1);
-    })
-    .finally(async () => {
-        await prisma.$disconnect();
-    });
+main().catch((error: unknown) => {
+    console.error('\n❌ Seeding failed:', error);
+    process.exit(1);
+});
