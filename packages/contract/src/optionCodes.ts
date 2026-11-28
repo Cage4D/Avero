@@ -1,9 +1,6 @@
-import type { CategoryCode } from './categoryCodes';
-
-// Canonical option codes, each mapped to its category (Phase 3 §8, Phase 6 I-14).
-// Every code is the exact Blender material-variant name. The API seed is typed
-// against this list, so adding or removing a code here fails the API typecheck
-// until the seed matches.
+// Canonical option codes, each mapped to its category code (Phase 3 §8, Phase 6 I-14).
+// Every code is the exact Blender material-variant name. The API's catalogue
+// integration test fails when the seeded catalogue differs from this list.
 export const OPTION_CODES = {
   'paint-obsidian-black': 'paint',
   'paint-titanium-silver': 'paint',
@@ -13,6 +10,6 @@ export const OPTION_CODES = {
   'trim-ivory-leather': 'interior',
   'pkg-performance': 'package',
   'brakes-carbon-ceramic': 'package',
-} as const satisfies Record<string, CategoryCode>;
+} as const;
 
 export type OptionCode = keyof typeof OPTION_CODES;

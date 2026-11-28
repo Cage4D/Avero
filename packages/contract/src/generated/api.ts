@@ -4,23 +4,6 @@
  */
 
 export interface paths {
-    "/api/v1/auth/register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Register a new user */
-        post: operations["AuthController_register"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -38,24 +21,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get all users (Admin only) */
-        get: operations["UsersController_findAll"];
-        put?: never;
-        /** Create a new user (Admin only) */
-        post: operations["UsersController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/users/me": {
         parameters: {
             query?: never;
@@ -63,7 +28,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get current user profile */
+        /** Get the signed-in admin */
         get: operations["UsersController_getMe"];
         put?: never;
         post?: never;
@@ -73,25 +38,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get user by ID */
-        get: operations["UsersController_findOne"];
-        put?: never;
-        post?: never;
-        /** Delete user (Admin only) */
-        delete: operations["UsersController_remove"];
-        options?: never;
-        head?: never;
-        /** Update user profile */
-        patch: operations["UsersController_update"];
-        trace?: never;
-    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -99,7 +45,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Report that the API is up */
+        /**
+         * Report database status and build version
+         * @description Degraded answers 503 SERVICE_UNAVAILABLE with this payload in error.details.
+         */
         get: operations["HealthController_check"];
         put?: never;
         post?: never;
@@ -109,15 +58,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/stats/users/total": {
+    "/api/v1/models": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Users created in one day, month or year (Admin only) */
-        get: operations["StatsController_usersTotal"];
+        /** The lineup, teasers included */
+        get: operations["CatalogueController_findLineup"];
         put?: never;
         post?: never;
         delete?: never;
@@ -126,15 +75,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/stats/users/series": {
+    "/api/v1/models/{code}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Users created per day, month or year up to the current one (Admin only) */
-        get: operations["StatsController_usersSeries"];
+        /** Model detail with trims and specs */
+        get: operations["CatalogueController_findModel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{code}/configurator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everything the configurator needs, in one call */
+        get: operations["CatalogueController_findConfigurator"];
         put?: never;
         post?: never;
         delete?: never;
@@ -147,6 +113,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        ErrorCode: "VALIDATION_FAILED" | "CONSENT_REQUIRED" | "CAPTCHA_FAILED" | "UNAUTHORIZED" | "INVALID_CREDENTIALS" | "SESSION_EXPIRED" | "FORBIDDEN" | "MODEL_NOT_FOUND" | "TRIM_NOT_FOUND" | "BUILD_NOT_FOUND" | "ARTICLE_NOT_FOUND" | "ENQUIRY_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "ASSET_NOT_PUBLISHED" | "MODEL_NOT_CONFIGURABLE" | "OPTION_NOT_AVAILABLE" | "CONFIGURATION_INVALID" | "INVALID_STATUS_TRANSITION" | "RULE_CONFLICT" | "CATALOGUE_INVARIANT" | "ASSET_URL_INVALID" | "ASSET_INVALID" | "ASSET_FILE_MISSING" | "ASSET_NOT_VERIFIED" | "UNSUPPORTED_MEDIA" | "PAYLOAD_TOO_LARGE" | "SLUG_TAKEN" | "CODE_TAKEN" | "CODE_IN_USE" | "VERSION_TAKEN" | "CONFLICT" | "RATE_LIMITED" | "CODE_GENERATION_FAILED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE";
+        ApiErrorBodyDto: {
+            code: components["schemas"]["ErrorCode"];
+            /** @description Human-readable; clients branch on `code`. */
+            message: string;
+            /** @description Code-specific context. VALIDATION_FAILED: `{ fields: [{ path, rule, message }] }`. */
+            details?: {
+                [key: string]: unknown;
+            };
+        };
+        ApiErrorDto: {
+            error: components["schemas"]["ApiErrorBodyDto"];
+        };
         ApiEnvelopeDto: {
             statusCode: number;
             message: string;
@@ -154,116 +134,183 @@ export interface components {
             timestamp: string;
         };
         /** @enum {string} */
-        UserRole: "ADMIN" | "USER";
+        AdminRole: "admin";
         AuthResponseUserDto: {
+            /** Format: uuid */
             id: string;
             name: string;
             /** Format: email */
             email: string;
-            role: components["schemas"]["UserRole"];
+            role: components["schemas"]["AdminRole"];
         };
         AuthResponseDto: {
             user: components["schemas"]["AuthResponseUserDto"];
             accessToken: string;
         };
-        RegisterDto: {
-            /** @example John Doe */
-            fullName: string;
-            /** @example john@example.com */
-            email: string;
-            /** @example password123 */
-            password: string;
-            /** @example +1234567890 */
-            phoneNumber?: string;
-        };
         LoginDto: {
-            /** @example john@example.com */
+            /** @example admin@avero.local */
             email: string;
-            /** @example password123 */
+            /** @example change-me-locally */
             password: string;
         };
         /** @enum {string} */
-        UserAccountStatus: "ACTIVE" | "PENDING" | "SUSPENDED";
-        UserResponseDto: {
+        AdminStatus: "active" | "disabled";
+        AdminUserResponseDto: {
+            /** Format: uuid */
             id: string;
-            fullName: string;
             /** Format: email */
             email: string;
-            phoneNumber: string | null;
-            avatar: string | null;
-            bio: string | null;
-            role: components["schemas"]["UserRole"];
-            status: components["schemas"]["UserAccountStatus"];
+            name: string;
+            role: components["schemas"]["AdminRole"];
+            status: components["schemas"]["AdminStatus"];
+            /** Format: date-time */
+            lastLoginAt: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
-            /** Format: date-time */
-            lastActive: string | null;
-        };
-        CreateUserDto: {
-            /** @example John Doe */
-            fullName: string;
-            /** @example john@example.com */
-            email: string;
-            /** @example password123 */
-            password: string;
-            /** @default USER */
-            role: components["schemas"]["UserRole"];
-            /** @example +1234567890 */
-            phoneNumber?: string;
-            /** @example Short profile bio */
-            bio?: string;
-        };
-        UpdateUserDto: {
-            /** @example John Doe */
-            fullName?: string;
-            /** @example john@example.com */
-            email?: string;
-            /** @example password123 */
-            password?: string;
-            /** @default USER */
-            role: components["schemas"]["UserRole"];
-            /** @example +1234567890 */
-            phoneNumber?: string;
-            /** @example Short profile bio */
-            bio?: string;
-            status?: components["schemas"]["UserAccountStatus"];
         };
         /** @enum {string} */
-        HealthStatus: "ok";
+        HealthStatus: "ok" | "degraded";
+        /** @enum {string} */
+        DependencyStatus: "ok" | "error";
+        HealthChecksDto: {
+            database: components["schemas"]["DependencyStatus"];
+        };
         HealthResponseDto: {
             status: components["schemas"]["HealthStatus"];
+            checks: components["schemas"]["HealthChecksDto"];
+            /** @example fa1eade47b73733d6312d5abfad33ce9e4068081 */
+            version: string;
+            /** Format: date-time */
+            time: string;
         };
         /** @enum {string} */
-        Period: "day" | "month" | "year";
-        PeriodTotalResponseDto: {
-            period: components["schemas"]["Period"];
-            /** Format: date-time */
-            start: string;
-            /** Format: date-time */
-            end: string;
-            total: number;
+        ModelStatus: "live" | "teaser";
+        LineupItemDto: {
+            /** @example gt */
+            code: string;
+            /** @example AVERO GT */
+            name: string;
+            /** @example Grand touring, redrawn. */
+            tagline: string | null;
+            status: components["schemas"]["ModelStatus"];
+            /** @example 0 */
+            sortOrder: number;
         };
-        SeriesPointDto: {
-            /** @example 2026-09 */
-            key: string;
-            value: number;
+        LineupResponseDto: {
+            items: components["schemas"]["LineupItemDto"][];
         };
-        PeriodSeriesResponseDto: {
-            period: components["schemas"]["Period"];
-            /** Format: date-time */
-            start: string;
-            /** Format: date-time */
-            end: string;
-            points: components["schemas"]["SeriesPointDto"][];
+        /** @enum {string} */
+        Currency: "EUR";
+        TrimSpecsDto: {
+            /** @example 485 */
+            powerKw: number;
+            /** @example 800 */
+            torqueNm: number;
+            /** @example 3.4 */
+            zeroTo100S: number;
+            /** @example 315 */
+            topSpeedKmh: number;
+            /** @example 1790 */
+            weightKg: number;
+            /** @example {} */
+            extras: {
+                [key: string]: string | number;
+            };
         };
-        ApiErrorDto: {
-            statusCode: number;
+        TrimResponseDto: {
+            /** @example gt-launch-edition */
+            code: string;
+            /** @example Launch Edition */
+            name: string;
+            /**
+             * @description Integer cents in `currency`
+             * @example 18950000
+             */
+            basePrice: number;
+            currency: components["schemas"]["Currency"];
+            specs: components["schemas"]["TrimSpecsDto"];
+        };
+        ModelResponseDto: {
+            /** @example gt */
+            code: string;
+            /** @example AVERO GT */
+            name: string;
+            /** @example Grand touring, redrawn. */
+            tagline: string | null;
+            status: components["schemas"]["ModelStatus"];
+            /** @description Empty for teaser models */
+            trims: components["schemas"]["TrimResponseDto"][];
+        };
+        ConfiguratorTrimDto: {
+            /** @example gt-launch-edition */
+            code: string;
+            /** @example Launch Edition */
+            name: string;
+            /** @example 18950000 */
+            basePrice: number;
+            /**
+             * @description What S-01 selects on this trim when nothing is chosen
+             * @example [
+             *       "paint-obsidian-black",
+             *       "wheel-20-aero"
+             *     ]
+             */
+            defaults: string[];
+        };
+        /** @enum {string} */
+        SelectionMode: "single" | "multi";
+        ConfiguratorOptionDto: {
+            /** @example paint-obsidian-black */
+            code: string;
+            /** @example Obsidian Black */
+            name: string;
+            description: string | null;
+            /** @example #0B0B0D */
+            swatchHex: string | null;
+            thumbnailUrl: string | null;
+            /**
+             * @description Trim code → price in cents. A trim that does not offer the option is absent.
+             * @example {
+             *       "gt-launch-edition": 0
+             *     }
+             */
+            prices: {
+                [key: string]: number;
+            };
+        };
+        ConfiguratorCategoryDto: {
+            /** @example paint */
+            code: string;
+            /** @example Paint */
+            name: string;
+            selection: components["schemas"]["SelectionMode"];
+            required: boolean;
+            options: components["schemas"]["ConfiguratorOptionDto"][];
+        };
+        /** @enum {string} */
+        RuleType: "requires" | "excludes" | "includes" | "default";
+        ConfiguratorRuleDto: {
+            type: components["schemas"]["RuleType"];
+            /** @example wheel-21-carbon */
+            option: string;
+            /** @example pkg-performance */
+            target: string | null;
+            /** @description Trim code the rule is scoped to; null for every trim */
+            trim: string | null;
+            /** @example Carbon wheels need the Performance Package. */
             message: string;
-            error: string;
-            /** Format: date-time */
-            timestamp: string;
+        };
+        ConfiguratorResponseDto: {
+            /** @example gt */
+            model: string;
+            /** @example 3 */
+            rulesVersion: number;
+            currency: components["schemas"]["Currency"];
+            trims: components["schemas"]["ConfiguratorTrimDto"][];
+            categories: components["schemas"]["ConfiguratorCategoryDto"][];
+            rules: components["schemas"]["ConfiguratorRuleDto"][];
         };
     };
     responses: never;
@@ -274,38 +321,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    AuthController_register: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
-                        data: components["schemas"]["AuthResponseDto"];
-                    };
-                };
-            };
-            /** @description User already exists */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     AuthController_login: {
         parameters: {
             query?: never;
@@ -329,70 +344,32 @@ export interface operations {
                     };
                 };
             };
-            /** @description Invalid credentials */
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description INVALID_CREDENTIALS */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
             };
-        };
-    };
-    UsersController_findAll: {
-        parameters: {
-            query?: {
-                /** @description How many items to return. */
-                limit?: number;
-                /** @description How many items to skip before the page starts. */
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
+            /** @description RATE_LIMITED */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
-                        data: components["schemas"]["UserResponseDto"][];
-                    };
+                    "application/json": components["schemas"]["ApiErrorDto"];
                 };
-            };
-        };
-    };
-    UsersController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateUserDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
-                        data: components["schemas"]["UserResponseDto"];
-                    };
-                };
-            };
-            /** @description User already exists */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -411,124 +388,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiEnvelopeDto"] & {
-                        data: components["schemas"]["UserResponseDto"];
+                        data: components["schemas"]["AdminUserResponseDto"];
                     };
                 };
             };
-            /** @description User not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    UsersController_findOne: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
+            /** @description UNAUTHORIZED */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
-                        data: components["schemas"]["UserResponseDto"];
-                    };
+                    "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description User not found */
+            /** @description RESOURCE_NOT_FOUND */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    UsersController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
-                        data: components["schemas"]["UserResponseDto"];
-                    };
+                    "application/json": components["schemas"]["ApiErrorDto"];
                 };
-            };
-            /** @description User not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    UsersController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateUserDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
-                        data: components["schemas"]["UserResponseDto"];
-                    };
-                };
-            };
-            /** @description You can only update your own profile. Only an admin can change role or status. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description User not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description User already exists */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -551,15 +431,29 @@ export interface operations {
                     };
                 };
             };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description SERVICE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
         };
     };
-    StatsController_usersTotal: {
+    CatalogueController_findLineup: {
         parameters: {
-            query: {
-                period: components["schemas"]["Period"];
-                /** @description Any instant inside the period. Defaults to now. */
-                date?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -572,19 +466,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiEnvelopeDto"] & {
-                        data: components["schemas"]["PeriodTotalResponseDto"];
+                        data: components["schemas"]["LineupResponseDto"];
                     };
+                };
+            };
+            /** @description SERVICE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
         };
     };
-    StatsController_usersSeries: {
+    CatalogueController_findModel: {
         parameters: {
-            query: {
-                period: components["schemas"]["Period"];
-            };
+            query?: never;
             header?: never;
-            path?: never;
+            path: {
+                code: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -595,8 +498,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiEnvelopeDto"] & {
-                        data: components["schemas"]["PeriodSeriesResponseDto"];
+                        data: components["schemas"]["ModelResponseDto"];
                     };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description MODEL_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    CatalogueController_findConfigurator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["ConfiguratorResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description MODEL_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description MODEL_NOT_CONFIGURABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
         };
