@@ -36,3 +36,117 @@ model User {
 
   @@index([createdAt])
 }
+
+// ─── Catalogue (Phase 3 D-01 to D-06, D-14) ─────────────────────────────────
+
+enum ModelStatus {
+  live
+  teaser
+}
+
+enum SelectionMode {
+  single
+  multi
+}
+
+enum RuleType {
+  requires
+  excludes
+  includes
+  default
+}
+
+model Model {
+  id        String      @id @default(cuid())
+  code      String      @unique
+  name      String
+  tagline   String?
+  status    ModelStatus @default(teaser)
+  sortOrder Int         @default(0)
+  trims     Trim[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([sortOrder])
+}
+
+model Trim {
+  id        String       @id @default(cuid())
+  code      String       @unique
+  model     Model        @relation(fields: [modelId], references: [id])
+  modelId   String
+  name      String
+  basePrice Int
+  specs     Json
+  sortOrder Int          @default(0)
+  options   TrimOption[]
+  rules     OptionRule[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([modelId])
+}
+
+model OptionCategory {
+  id        String        @id @default(cuid())
+  code      String        @unique
+  name      String
+  selection SelectionMode
+  required  Boolean       @default(false)
+  sortOrder Int           @default(0)
+  options   Option[]
+}
+
+model Option {
+  id             String         @id @default(cuid())
+  code           String         @unique
+  category       OptionCategory @relation(fields: [categoryId], references: [id])
+  categoryId     String
+  name           String
+  description    String?
+  swatchHex      String?
+  thumbnailUrl   String?
+  isDefault      Boolean        @default(false)
+  sortOrder      Int            @default(0)
+  trims          TrimOption[]
+  rulesAsSubject OptionRule[]   @relation("ruleSubject")
+  rulesAsTarget  OptionRule[]   @relation("ruleTarget")
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model TrimOption {
+  trim     Trim   @relation(fields: [trimId], references: [id], onDelete: Cascade)
+  trimId   String
+  option   Option @relation(fields: [optionId], references: [id])
+  optionId String
+  price    Int
+
+  @@id([trimId, optionId])
+}
+
+model OptionRule {
+  id             String   @id @default(cuid())
+  type           RuleType
+  option         Option   @relation("ruleSubject", fields: [optionId], references: [id])
+  optionId       String
+  targetOption   Option?  @relation("ruleTarget", fields: [targetOptionId], references: [id])
+  targetOptionId String?
+  trim           Trim?    @relation(fields: [trimId], references: [id])
+  trimId         String?
+  message        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([type, optionId, targetOptionId, trimId])
+  @@index([optionId])
+  @@index([targetOptionId])
+}
+
+/// changedById references AdminUser (D-13) once OD-06 lands; null for seed.
+model CatalogueRevision {
+  version     Int      @id
+  changedById String?
+  summary     String
+  createdAt   DateTime @default(now())
+}

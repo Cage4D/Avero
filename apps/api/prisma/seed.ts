@@ -7,7 +7,7 @@ import {
     UserRole,
     PrismaClient,
     UserAccountStatus,
-} from '../generated/prisma/client';
+} from '../generated/prisma/client.js';
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
