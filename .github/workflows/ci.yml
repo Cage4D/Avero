@@ -55,3 +55,51 @@ jobs:
             git diff packages/contract
             exit 1
           fi
+
+      # Envelope members ({ data: $ref }) only compose named schemas, so they pass.
+      - name: Every DTO and enum is a named schema (Q-CT-03)
+        run: |
+          inline="$(jq -r -f packages/contract/named-schemas.jq packages/contract/openapi.json)"
+          if [ -n "$inline" ]; then
+            echo "::error::Inline schemas in packages/contract/openapi.json; give each DTO a class and each enum an enumName:"
+            echo "$inline"
+            exit 1
+          fi
+
+  # I-01 breaking-change policy (Q-CT-02): diff the committed contract against
+  # the base branch. Severity overrides live in packages/contract/oasdiff-levels.txt.
+  # A PR labelled breaking-change-approved skips it once both owners agree (F-19).
+  contract-breaking:
+    if: >-
+      github.event_name == 'pull_request' &&
+      !contains(github.event.pull_request.labels.*.name, 'breaking-change-approved')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch base-branch contract
+        id: base
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          if git cat-file -e "origin/$BASE_REF:packages/contract/openapi.json" 2>/dev/null; then
+            git show "origin/$BASE_REF:packages/contract/openapi.json" > "$RUNNER_TEMP/base.json"
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No packages/contract/openapi.json on $BASE_REF yet; skipping the breaking-change diff."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Breaking-change diff (oasdiff)
+        if: steps.base.outputs.present == 'true'
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo:ro" -v "$RUNNER_TEMP:/base:ro" -w /repo \
+            tufin/oasdiff:v1.41.0 breaking \
+            /base/base.json packages/contract/openapi.json \
+            --severity-levels packages/contract/oasdiff-levels.txt \
+            --fail-on WARN \
+            --format githubactions
