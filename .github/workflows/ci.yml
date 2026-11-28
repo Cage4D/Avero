@@ -37,6 +37,12 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: API e2e tests
+        run: pnpm --filter @avero/api test:e2e --detectOpenHandles
+
+      - name: API integration tests (Testcontainers Postgres + Redis)
+        run: pnpm --filter @avero/api test:integration
+
       - name: Build
         run: pnpm build
 
