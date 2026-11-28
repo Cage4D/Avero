@@ -1,4 +1,5 @@
 export type { components, operations, paths } from './generated/api';
+export * from './categoryCodes';
 export * from './optionCodes';
 
 import type { components } from './generated/api';

@@ -95,7 +95,7 @@
             "description": "Invalid credentials"
           }
         },
-        "summary": "Log in and get a JWT",
+        "summary": "Login and get JWT token",
         "tags": [
           "auth"
         ]
@@ -157,7 +157,31 @@
       },
       "get": {
         "operationId": "UsersController_findAll",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "How many items to return.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "How many items to skip before the page starts.",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -238,7 +262,7 @@
             "bearer": []
           }
         ],
-        "summary": "Get the current user profile",
+        "summary": "Get current user profile",
         "tags": [
           "users"
         ]
@@ -253,6 +277,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -292,7 +317,7 @@
             "bearer": []
           }
         ],
-        "summary": "Get a user by ID",
+        "summary": "Get user by ID",
         "tags": [
           "users"
         ]
@@ -305,6 +330,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -360,7 +386,7 @@
             "bearer": []
           }
         ],
-        "summary": "Update a user profile",
+        "summary": "Update user profile",
         "tags": [
           "users"
         ]
@@ -373,6 +399,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -412,7 +439,7 @@
             "bearer": []
           }
         ],
-        "summary": "Delete a user (Admin only)",
+        "summary": "Delete user (Admin only)",
         "tags": [
           "users"
         ]
@@ -570,7 +597,7 @@
   },
   "info": {
     "title": "AVERO API",
-    "description": "Public API for the AVERO website",
+    "description": "Public and admin API for the AVERO website",
     "version": "1.0.0",
     "contact": {}
   },
@@ -669,7 +696,8 @@
           "password": {
             "type": "string",
             "example": "password123",
-            "minLength": 8
+            "minLength": 8,
+            "maxLength": 72
           },
           "phoneNumber": {
             "type": "string",
@@ -687,7 +715,7 @@
         "properties": {
           "email": {
             "type": "string",
-            "example": "admin@example.com"
+            "example": "john@example.com"
           },
           "password": {
             "type": "string",
@@ -788,7 +816,8 @@
           "password": {
             "type": "string",
             "example": "password123",
-            "minLength": 8
+            "minLength": 8,
+            "maxLength": 72
           },
           "role": {
             "default": "USER",
@@ -827,7 +856,8 @@
           "password": {
             "type": "string",
             "example": "password123",
-            "minLength": 8
+            "minLength": 8,
+            "maxLength": 72
           },
           "role": {
             "default": "USER",
@@ -958,6 +988,30 @@
           "start",
           "end",
           "points"
+        ]
+      },
+      "ApiErrorDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message",
+          "error",
+          "timestamp"
         ]
       }
     }

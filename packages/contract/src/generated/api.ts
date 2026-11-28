@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Log in and get a JWT */
+        /** Login and get JWT token */
         post: operations["AuthController_login"];
         delete?: never;
         options?: never;
@@ -63,7 +63,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the current user profile */
+        /** Get current user profile */
         get: operations["UsersController_getMe"];
         put?: never;
         post?: never;
@@ -80,15 +80,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a user by ID */
+        /** Get user by ID */
         get: operations["UsersController_findOne"];
         put?: never;
         post?: never;
-        /** Delete a user (Admin only) */
+        /** Delete user (Admin only) */
         delete: operations["UsersController_remove"];
         options?: never;
         head?: never;
-        /** Update a user profile */
+        /** Update user profile */
         patch: operations["UsersController_update"];
         trace?: never;
     };
@@ -177,7 +177,7 @@ export interface components {
             phoneNumber?: string;
         };
         LoginDto: {
-            /** @example admin@example.com */
+            /** @example john@example.com */
             email: string;
             /** @example password123 */
             password: string;
@@ -258,6 +258,13 @@ export interface components {
             end: string;
             points: components["schemas"]["SeriesPointDto"][];
         };
+        ApiErrorDto: {
+            statusCode: number;
+            message: string;
+            error: string;
+            /** Format: date-time */
+            timestamp: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -333,7 +340,12 @@ export interface operations {
     };
     UsersController_findAll: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description How many items to return. */
+                limit?: number;
+                /** @description How many items to skip before the page starts. */
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
