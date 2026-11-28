@@ -30,6 +30,8 @@ export class AppException extends HttpException {
             error: details ? { code, message, details } : { code, message },
         };
         super(body, ERROR_STATUS[code], { cause });
+        // HttpException only reads a top-level `message`; ours sits inside `error`.
+        this.message = message;
         this.code = code;
         this.details = details;
     }
