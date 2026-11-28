@@ -9,4 +9,8 @@ allowBuilds:
   bcrypt: true
   esbuild: true
   prisma: true
+  unrs-resolver: true
   '@scarf/scarf': false
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

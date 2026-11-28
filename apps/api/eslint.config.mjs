@@ -4,6 +4,29 @@ import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const controllerDataAccess = {
+    regex: '/common/(repos|database)/',
+    message:
+        'Controllers must call services, never repositories or Prisma directly.',
+};
+
+const serviceDataAccess = {
+    regex: '/common/database/',
+    message:
+        'Services must access data through common/repos, never Prisma directly.',
+};
+
+const serviceExpress = {
+    name: 'express',
+    message: 'Services must not depend on Express HTTP types.',
+};
+
+const noAuthModule = {
+    regex: '(^|/)auth/',
+    message:
+        'Shared auth primitives live in common/security; never import from the auth module.',
+};
+
 export default tseslint.config(
     {
         ignores: ['eslint.config.mjs'],
@@ -38,20 +61,29 @@ export default tseslint.config(
             'no-console': 'error',
         },
     },
+    // Flat config replaces a rule's options instead of merging them, so each
+    // file kind gets exactly one no-restricted-imports entry with all its limits.
+    {
+        files: ['src/modules/core/!(auth)/**/*.ts'],
+        rules: {
+            'no-restricted-imports': ['error', { patterns: [noAuthModule] }],
+        },
+    },
     {
         files: ['src/modules/**/*.controller.ts'],
         rules: {
             'no-restricted-imports': [
                 'error',
-                {
-                    patterns: [
-                        {
-                            group: ['@common/repos/*', '@common/database/*'],
-                            message:
-                                'Controllers must call services, never repositories or Prisma directly.',
-                        },
-                    ],
-                },
+                { patterns: [controllerDataAccess, noAuthModule] },
+            ],
+        },
+    },
+    {
+        files: ['src/modules/core/auth/**/*.controller.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                { patterns: [controllerDataAccess] },
             ],
         },
     },
@@ -61,38 +93,18 @@ export default tseslint.config(
             'no-restricted-imports': [
                 'error',
                 {
-                    paths: [
-                        {
-                            name: 'express',
-                            message:
-                                'Services must not depend on Express HTTP types.',
-                        },
-                    ],
-                    patterns: [
-                        {
-                            group: ['@common/database/*'],
-                            message:
-                                'Services must access data through @common/repos/*, never Prisma directly.',
-                        },
-                    ],
+                    paths: [serviceExpress],
+                    patterns: [serviceDataAccess, noAuthModule],
                 },
             ],
         },
     },
     {
-        files: ['src/modules/core/!(auth)/**/*.ts'],
+        files: ['src/modules/core/auth/**/*.service.ts'],
         rules: {
             'no-restricted-imports': [
                 'error',
-                {
-                    patterns: [
-                        {
-                            group: ['@core/auth/*'],
-                            message:
-                                'Shared auth primitives live in @common/security; avoid cross-module imports from @core/auth.',
-                        },
-                    ],
-                },
+                { paths: [serviceExpress], patterns: [serviceDataAccess] },
             ],
         },
     },
@@ -104,14 +116,9 @@ export default tseslint.config(
                 {
                     patterns: [
                         {
-                            group: [
-                                '@nestjs/*',
-                                '@common/!(enums)/*',
-                                '@core/*',
-                                'generated/*',
-                            ],
+                            regex: '^@nestjs/|/common/(?!enums/)|/modules/|/generated/',
                             message:
-                                'src/lib must remain pure helpers (only @common/enums/* allowed, no framework or module dependencies).',
+                                'src/lib must remain pure helpers (only common/enums allowed, no framework or module dependencies).',
                         },
                     ],
                 },

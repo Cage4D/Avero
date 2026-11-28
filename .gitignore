@@ -20,7 +20,7 @@ coverage/
 !.env.example
 
 # prisma generated client
-apps/api/src/generated/
+apps/api/generated/
 
 # misc
 .DS_Store

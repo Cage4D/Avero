@@ -1,0 +1,13 @@
+# Docker build context is the repo root (apps/api/Dockerfile).
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/generated
+**/swagger-ui
+**/.env
+**/.env.*
+!**/.env.example
+.git
+**/*.log

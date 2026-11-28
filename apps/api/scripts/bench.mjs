@@ -45,7 +45,7 @@ async function main() {
     process.env.DATABASE_URL = 'postgresql://bench:bench@localhost:5432/bench';
     process.env.JWT_PRIVATE_KEY = Buffer.from(privateKey).toString('base64');
     process.env.JWT_PUBLIC_KEY = Buffer.from(publicKey).toString('base64');
-    process.env.FRONTEND_URL = 'http://localhost:3000';
+    process.env.CORS_ORIGINS = 'http://localhost:3000';
     process.env.THROTTLE_LIMIT = '100000';
 
     const { Test } = require('@nestjs/testing');
@@ -55,6 +55,7 @@ async function main() {
     const { UserRepo } = require('../dist/src/common/repos/user.repo');
     const { AppModule } = require('../dist/src/app.module');
     const { configureApp } = require('../dist/src/app.setup');
+    const { API_PREFIX } = require('../dist/src/openapi');
 
     const hash = await PasswordUtil.hash('password123');
     const now = new Date();
@@ -125,7 +126,7 @@ async function main() {
     await app.listen(0);
 
     const { port } = app.getHttpServer().address();
-    const base = `http://127.0.0.1:${port}/api`;
+    const base = `http://127.0.0.1:${port}/${API_PREFIX}`;
 
     const loginRes = await fetch(`${base}/auth/login`, {
         method: 'POST',
