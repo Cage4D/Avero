@@ -79,7 +79,7 @@ export async function seedDemo(tx: Prisma.TransactionClient): Promise<void> {
         },
     });
 
-    const buildIds = new Map<string, string>();
+    const rows: Prisma.BuildCreateManyInput[] = [];
     for (const demo of DEMO_BUILDS) {
         const trim = await tx.trim.findUniqueOrThrow({
             where: { code: demo.trim },
@@ -98,25 +98,26 @@ export async function seedDemo(tx: Prisma.TransactionClient): Promise<void> {
                 ? [rule.targetOption.code]
                 : [],
         );
-        const row = await tx.build.upsert({
-            where: { code: demo.code },
-            create: {
-                code: demo.code,
-                trimId: trim.id,
-                trimCode: demo.trim,
-                selectedOptionCodes: demo.selected,
-                includedOptionCodes,
-                basePrice: trim.basePrice,
-                optionsPrice,
-                totalPrice: trim.basePrice + optionsPrice,
-                rulesVersion,
-            },
-            // Builds are immutable snapshots (INV-06): never rewrite one.
-            update: {},
-            select: { id: true },
+        rows.push({
+            code: demo.code,
+            trimId: trim.id,
+            trimCode: demo.trim,
+            selectedOptionCodes: demo.selected,
+            includedOptionCodes,
+            basePrice: trim.basePrice,
+            optionsPrice,
+            totalPrice: trim.basePrice + optionsPrice,
+            rulesVersion,
         });
-        buildIds.set(demo.code, row.id);
     }
+    // Builds are immutable snapshots (INV-06, Q-DI-03): an existing code is
+    // skipped, never rewritten, so no build path updates a row.
+    await tx.build.createMany({ data: rows, skipDuplicates: true });
+    const saved = await tx.build.findMany({
+        where: { code: { in: DEMO_BUILDS.map((b) => b.code) } },
+        select: { id: true, code: true },
+    });
+    const buildIds = new Map(saved.map((b) => [b.code, b.id]));
 
     for (const { id, build, ...enquiry } of DEMO_ENQUIRIES) {
         const data = {

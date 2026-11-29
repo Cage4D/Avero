@@ -212,6 +212,9 @@ model Build {
 
   @@index([createdAt])
   @@index([trimId, createdAt])
+  /// INV-07 code-in-use checks (S-05) look builds up by option code.
+  @@index([selectedOptionCodes(ops: ArrayOps)], type: Gin)
+  @@index([includedOptionCodes(ops: ArrayOps)], type: Gin)
 }
 
 model Enquiry {
@@ -325,6 +328,8 @@ model AssetVersion {
   liveAt         DateTime?
 
   @@unique([modelId, version])
+  /// INV-07: an option code in any version's variants cannot change (S-05).
+  @@index([variants(ops: ArrayOps)], type: Gin)
 }
 
 model AssetFile {
