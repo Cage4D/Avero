@@ -9,6 +9,8 @@ import {
     CONTENT_TYPE_HEADER,
     REQUEST_ID_HEADER,
 } from './common/enums/observability.js';
+import { RATE_LIMIT_RESPONSE_HEADERS } from './common/enums/rate-limits.js';
+import { JSON_BODY_LIMIT } from './common/enums/http.js';
 import { requestIdMiddleware } from './common/observability/request-id.js';
 import { createMetricsMiddleware } from './common/observability/metrics.middleware.js';
 import { MetricsService } from './common/observability/metrics.service.js';
@@ -22,6 +24,8 @@ export const configureApp = (app: NestExpressApplication): void => {
     const metrics = app.get(MetricsService);
 
     app.use(helmet());
+    // Express's default is 100 KB, below the 200 KB TipTap cap (Q-IV-12).
+    app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
     // Only cache classes send ETags (CacheHeadersInterceptor); Express's body-hash tags would vary with the envelope timestamp.
     app.set('etag', false);
     app.use(requestIdMiddleware);
@@ -37,7 +41,7 @@ export const configureApp = (app: NestExpressApplication): void => {
             CONTENT_TYPE_HEADER,
             REQUEST_ID_HEADER,
         ],
-        exposedHeaders: [REQUEST_ID_HEADER],
+        exposedHeaders: [REQUEST_ID_HEADER, ...RATE_LIMIT_RESPONSE_HEADERS],
     });
 
     app.useGlobalPipes(

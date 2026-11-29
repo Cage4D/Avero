@@ -1,11 +1,18 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { AuthModule } from './modules/core/auth/auth.module.js';
-import { UsersModule } from './modules/core/users/users.module.js';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AdminAuthModule } from './modules/core/admin-auth/admin-auth.module.js';
 import { HealthModule } from './modules/core/health/health.module.js';
 import { CatalogueModule } from './modules/core/catalogue/catalogue.module.js';
+import { ConfiguratorModule } from './modules/core/configurator/configurator.module.js';
+import { BuildsModule } from './modules/core/builds/builds.module.js';
+import { AssetsModule } from './modules/core/assets/assets.module.js';
+import { JournalModule } from './modules/core/journal/journal.module.js';
+import { JobsModule } from './modules/core/jobs/jobs.module.js';
+import { AdminBuildsModule } from './modules/core/admin-builds/admin-builds.module.js';
+import { EnquiriesModule } from './modules/core/enquiries/enquiries.module.js';
+import { CatalogueAdminModule } from './modules/core/catalogue-admin/catalogue-admin.module.js';
 import { RepoModule } from './common/repos/repo.module.js';
 import { PrismaModule } from './common/database/prisma.module.js';
 import { ObservabilityModule } from './common/observability/observability.module.js';
@@ -13,6 +20,7 @@ import { CacheModule } from './common/cache/cache.module.js';
 import { RedisThrottlerStorage } from './common/cache/throttler.storage.js';
 import { THROTTLE_TTL_MS } from './common/enums/cache.js';
 import { validateEnv } from './common/config/env.validation.js';
+import { RateLimitGuard } from './common/security/rate-limit.guard.js';
 
 @Module({
     imports: [
@@ -41,11 +49,18 @@ import { validateEnv } from './common/config/env.validation.js';
             }),
         }),
         RepoModule,
-        AuthModule,
-        UsersModule,
+        AdminAuthModule,
         HealthModule,
         CatalogueModule,
+        ConfiguratorModule,
+        BuildsModule,
+        AssetsModule,
+        JournalModule,
+        JobsModule,
+        AdminBuildsModule,
+        EnquiriesModule,
+        CatalogueAdminModule,
     ],
-    providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+    providers: [{ provide: APP_GUARD, useClass: RateLimitGuard }],
 })
 export class AppModule {}
