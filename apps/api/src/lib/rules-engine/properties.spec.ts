@@ -3,7 +3,18 @@ import {
     RULE_TYPES,
     SELECTION_MODES,
 } from '../../common/enums/rules-engine.js';
+import { fixContext, fixPrice } from './fix-price.js';
 import { validateSelection } from './index.js';
+import { priceOf } from './pricing.js';
+import {
+    applySelections,
+    countIncludes,
+    fillDefaults,
+    resolve,
+    settle,
+} from './resolve.js';
+import { indexSnapshot, type SnapshotIndex } from './snapshot-index.js';
+import type { Fix, Price } from './types.js';
 import type { RulesSnapshot, ValidationResult } from './types.js';
 
 const RUNS = 300;
@@ -92,7 +103,54 @@ const membersByCategory = (
     return counts;
 };
 
+/** Ruling 5 taken literally: apply the fix and re-run steps 1–3 from scratch. */
+const fullFixPrice = (
+    index: SnapshotIndex,
+    input: string[],
+    fix: Fix,
+    current: Price,
+) => {
+    const removed = new Set(fix.remove);
+    const chosen = applySelections(index, [
+        ...input.filter((code) => !removed.has(code)),
+        ...fix.add,
+    ]);
+    const members = new Set(chosen);
+    fillDefaults(index, chosen, removed, index.categories, members);
+    const { selected } = settle(
+        index,
+        chosen,
+        members,
+        countIncludes(index, members),
+    );
+    return priceOf(index, selected).total - current.total;
+};
+
+const fixCaseArb = caseArb.chain((c) => {
+    const codes = c.snapshot.options.map((o) => o.code);
+    return fc.record({
+        snapshot: fc.constant(c.snapshot),
+        selected: fc.constant(c.selected),
+        fix: fc.record({ add: fc.subarray(codes), remove: fc.subarray(codes) }),
+    });
+});
+
 describe('rules engine properties', () => {
+    it('prices any fix exactly as a full re-resolve would (Q-RE-13, ruling 5)', () => {
+        fc.assert(
+            fc.property(fixCaseArb, ({ snapshot, selected, fix }) => {
+                const index = indexSnapshot(snapshot);
+                const base = resolve(index, selected);
+                const current = priceOf(index, base.selected);
+                const context = fixContext(index, selected, base, current);
+                expect(fixPrice(context, fix)).toBe(
+                    fullFixPrice(index, selected, fix, current),
+                );
+            }),
+            { numRuns: RUNS * 3 },
+        );
+    });
+
     it('gives byte-identical output whatever the snapshot order (Q-RE-16)', () => {
         fc.assert(
             fc.property(caseArb, ({ snapshot, selected, reordered }) => {

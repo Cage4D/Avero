@@ -52,11 +52,11 @@ export class CatalogueRepo {
      * the SQL statement count stays constant as the catalogue grows (Q-PF-03).
      */
     async readConfiguratorSnapshot<
-        M extends Prisma.ModelFindUniqueArgs,
+        M extends Prisma.ModelFindFirstArgs,
         O extends Prisma.TrimOptionFindManyArgs,
         R extends Prisma.OptionRuleFindManyArgs,
     >(args: {
-        model: Prisma.SelectSubset<M, Prisma.ModelFindUniqueArgs>;
+        model: Prisma.SelectSubset<M, Prisma.ModelFindFirstArgs>;
         trimOptions: Prisma.SelectSubset<O, Prisma.TrimOptionFindManyArgs>;
         rules: Prisma.SelectSubset<R, Prisma.OptionRuleFindManyArgs>;
     }) {
@@ -65,7 +65,7 @@ export class CatalogueRepo {
             async (tx) => {
                 const [model, trimOptions, rules, revision] = await Promise.all(
                     [
-                        tx.model.findUnique(args.model),
+                        tx.model.findFirst(args.model),
                         tx.trimOption.findMany(args.trimOptions),
                         tx.optionRule.findMany(args.rules),
                         tx.catalogueRevision.aggregate({

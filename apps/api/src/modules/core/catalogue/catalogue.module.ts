@@ -6,5 +6,6 @@ import { ConfiguratorSnapshotService } from './configurator-snapshot.service.js'
 @Module({
     controllers: [CatalogueController],
     providers: [CatalogueService, ConfiguratorSnapshotService],
+    exports: [ConfiguratorSnapshotService],
 })
 export class CatalogueModule {}

@@ -1,5 +1,5 @@
 import { detectConflicts } from './conflicts.js';
-import { fixPrice } from './fix-price.js';
+import { fixContext, fixPrice } from './fix-price.js';
 import { compareConflicts } from './order.js';
 import { priceOf } from './pricing.js';
 import { resolve } from './resolve.js';
@@ -24,12 +24,13 @@ export const validateSelection = (
     const resolution = resolve(index, selected);
     const price = priceOf(index, resolution.selected);
     // Conflicts often share a fix (several options needing one package): price each once.
+    const context = fixContext(index, selected, resolution, price);
     const fixPrices = new Map<string, number>();
     const priceFix = (fix: Fix) => {
-        const key = JSON.stringify(fix);
+        const key = `${fix.add.join(',')}|${fix.remove.join(',')}`;
         const known = fixPrices.get(key);
         if (known !== undefined) return known;
-        const delta = fixPrice(index, selected, fix, price);
+        const delta = fixPrice(context, fix);
         fixPrices.set(key, delta);
         return delta;
     };

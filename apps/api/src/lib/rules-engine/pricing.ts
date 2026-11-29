@@ -11,6 +11,12 @@ export class PriceOverflowError extends RangeError {
     }
 }
 
+/** The S-02 overflow guard (ruling 10): a total must stay below 2³¹−1. */
+export const totalWithinCeiling = (total: number): number => {
+    if (total >= PRICE_CEILING) throw new PriceOverflowError(total);
+    return total;
+};
+
 /**
  * S-02: base + Σ price over S. Included options (I) are never passed in, so they
  * are never charged (BR-12). Prices are validated as integer cents by the index.
@@ -22,7 +28,6 @@ export const priceOf = (
     const base = index.snapshot.trim.basePrice;
     let options = 0;
     for (const code of selected) options += index.option(code).price;
-    const total = base + options;
-    if (total >= PRICE_CEILING) throw new PriceOverflowError(total);
+    const total = totalWithinCeiling(base + options);
     return { base, options, total, currency: Currency.EUR };
 };

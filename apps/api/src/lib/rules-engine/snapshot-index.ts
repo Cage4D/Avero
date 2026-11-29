@@ -55,7 +55,7 @@ const hasTarget = (rule: SnapshotRule): rule is TargetedRule =>
 /** An option with its position in display order. */
 type RankedOption = SnapshotOption & { rank: number };
 
-export const indexSnapshot = (snapshot: RulesSnapshot): SnapshotIndex => {
+const buildIndex = (snapshot: RulesSnapshot): SnapshotIndex => {
     assertCents(snapshot.trim.basePrice, 'trim base price');
     const categoryMap = new Map(snapshot.categories.map((c) => [c.code, c]));
     const category = (code: string) => {
@@ -152,4 +152,19 @@ export const indexSnapshot = (snapshot: RulesSnapshot): SnapshotIndex => {
                 .sort((a, b) => a.rank - b.rank)
                 .map((o) => o.code),
     };
+};
+
+const indexes = new WeakMap<RulesSnapshot, SnapshotIndex>();
+
+/**
+ * The index for `snapshot`, built once per snapshot object. S-03 reuses one snapshot per
+ * rulesVersion, so repeat validations skip the build. Snapshots are treated as immutable:
+ * a caller that mutated one in place would get a stale index.
+ */
+export const indexSnapshot = (snapshot: RulesSnapshot): SnapshotIndex => {
+    const known = indexes.get(snapshot);
+    if (known) return known;
+    const built = buildIndex(snapshot);
+    indexes.set(snapshot, built);
+    return built;
 };

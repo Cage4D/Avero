@@ -7,9 +7,10 @@ import type {
     RuleType,
     SelectionMode,
 } from '../../../../common/enums/rules-engine.js';
-
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-type Assert<T extends true> = T;
+import type {
+    Assert,
+    Same,
+} from '../../../../common/interfaces/type-assert.js';
 
 /** These fail to compile if the rules-engine vocabulary drifts from the schema enums. */
 export type RuleTypeMatchesSchema = Assert<Same<PrismaRuleType, RuleType>>;
