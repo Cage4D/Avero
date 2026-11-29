@@ -20,4 +20,18 @@ export class AdminUserRepo {
             );
         }
     }
+
+    async update<T extends Prisma.AdminUserUpdateArgs>(
+        params: Prisma.SelectSubset<T, Prisma.AdminUserUpdateArgs>,
+    ) {
+        try {
+            return await this.prisma.adminUser.update(params);
+        } catch (error) {
+            throw new RepoError(
+                'Failed to update admin user',
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                error,
+            );
+        }
+    }
 }

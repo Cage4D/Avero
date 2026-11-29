@@ -1,9 +1,9 @@
 import * as bcrypt from 'bcrypt';
+import { BCRYPT_COST } from '../common/enums/auth.js';
 
 export class PasswordUtil {
     static async hash(password: string): Promise<string> {
-        const salt = await bcrypt.genSalt();
-        return bcrypt.hash(password, salt);
+        return bcrypt.hash(password, BCRYPT_COST);
     }
 
     static async compare(password: string, hash: string): Promise<boolean> {
