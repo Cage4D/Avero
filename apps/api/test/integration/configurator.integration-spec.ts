@@ -15,7 +15,11 @@ import { bootTestApp, type TestAppContext } from '../apitest.js';
 import type { ConfiguratorResponse } from '../../src/modules/core/catalogue/dto/index.js';
 import { startSeededPostgres } from './seeded-postgres.js';
 
-/** Q-PF-03: four Prisma operations, which Prisma runs as this many SELECTs. */
+/**
+ * Q-PF-03's "≤ 4 queries" counts Prisma operations (owner ruling, 2026-11-29):
+ * the snapshot is four operations, which Prisma runs as this many SQL SELECTs.
+ * The test pins the SQL count, so it also proves the count does not grow.
+ */
 const SNAPSHOT_SELECTS = 7;
 const WARM_RUNS = 20;
 /** S-03 budget is 50 ms warm; the assertion leaves headroom for a loaded machine. */
@@ -243,7 +247,7 @@ describe('S-03 configurator snapshot against seeded Postgres (integration)', () 
         });
     });
 
-    it('runs a constant number of SELECTs in one repeatable-read transaction (Q-PF-03)', async () => {
+    it('runs 4 Prisma operations (7 SELECTs), constant as the catalogue grows, in one repeatable-read transaction (Q-PF-03)', async () => {
         const seeded = await statementsDuring(() => snapshots.load('gt'));
         expect(seeded.selects).toBe(SNAPSHOT_SELECTS);
         expect(seeded.repeatableRead).toBeGreaterThanOrEqual(1);

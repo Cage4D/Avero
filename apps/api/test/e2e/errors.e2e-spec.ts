@@ -7,6 +7,7 @@ import type { ErrorEnvelope } from '../../src/common/errors/app.exception.js';
 import { VALIDATION_FAILED_MESSAGE } from '../../src/common/errors/validation.js';
 import { INTERNAL_ERROR_MESSAGE } from '../../src/common/filters/http-exception.filter.js';
 import { API_PREFIX } from '../../src/openapi.js';
+import { ADMIN_AUTH_ROUTE } from '../../src/common/enums/auth.js';
 import { bootTestApp, type TestAppContext } from '../apitest.js';
 import {
     DEGRADED_DETAILS,
@@ -17,6 +18,9 @@ import {
 } from './error-probe.controller.js';
 
 const PROBE = `/${API_PREFIX}/${ERROR_PROBE_PATH}`;
+const ADMIN_AUTH = `/${API_PREFIX}/${ADMIN_AUTH_ROUTE}`;
+/** The default CORS_ORIGINS of bootTestApp; admin writes need it (OriginGuard). */
+const ALLOWED_ORIGIN = 'http://localhost:3000';
 
 /**
  * Q-ER-01: every error is `{ error: { code, message, details? } }` with a request ID
@@ -60,7 +64,8 @@ describe('Error envelope (e2e)', () => {
 
     it('400: lists failed fields, unknown fields included', async () => {
         const res = await request(ctx.httpServer)
-            .post(`/${API_PREFIX}/auth/login`)
+            .post(`${ADMIN_AUTH}/login`)
+            .set('Origin', ALLOWED_ORIGIN)
             .send({ email: 'not-an-email', password: 'secret', colour: 'red' })
             .expect(HttpStatus.BAD_REQUEST);
 
@@ -101,9 +106,18 @@ describe('Error envelope (e2e)', () => {
         expectError(res, ErrorCode.UNAUTHORIZED);
     });
 
+    it('401: /admin/auth/me without the access cookie', async () => {
+        const res = await request(ctx.httpServer)
+            .get(`${ADMIN_AUTH}/me`)
+            .expect(HttpStatus.UNAUTHORIZED);
+
+        expectError(res, ErrorCode.UNAUTHORIZED);
+    });
+
     it('401: an unknown login is INVALID_CREDENTIALS', async () => {
         const res = await request(ctx.httpServer)
-            .post(`/${API_PREFIX}/auth/login`)
+            .post(`${ADMIN_AUTH}/login`)
+            .set('Origin', ALLOWED_ORIGIN)
             .send({ email: 'nobody@example.com', password: 'wrong-password' })
             .expect(HttpStatus.UNAUTHORIZED);
 
@@ -113,6 +127,15 @@ describe('Error envelope (e2e)', () => {
     it('403: a plain ForbiddenException maps to FORBIDDEN', async () => {
         const res = await request(ctx.httpServer)
             .get(`${PROBE}/forbidden`)
+            .expect(HttpStatus.FORBIDDEN);
+
+        expectError(res, ErrorCode.FORBIDDEN);
+    });
+
+    it('403: an admin write from a foreign Origin is FORBIDDEN (Q-AZ-08)', async () => {
+        const res = await request(ctx.httpServer)
+            .post(`${ADMIN_AUTH}/logout`)
+            .set('Origin', 'https://evil.example')
             .expect(HttpStatus.FORBIDDEN);
 
         expectError(res, ErrorCode.FORBIDDEN);
