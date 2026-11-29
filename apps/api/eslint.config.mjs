@@ -22,9 +22,18 @@ const serviceExpress = {
 };
 
 const noAuthModule = {
-    regex: '(^|/)auth/',
+    regex: '(^|/)admin-auth/',
     message:
-        'Shared auth primitives live in common/security; never import from the auth module.',
+        'Shared auth primitives live in common/security; never import from the admin-auth module.',
+};
+
+// Q-DI-03 / INV-06: builds are immutable. No code path may change or remove
+// one, through any Prisma client or transaction (`*.build.update(...)`).
+const buildMutation = {
+    selector:
+        "CallExpression[callee.object.property.name='build'][callee.property.name=/^(update|updateMany|updateManyAndReturn|upsert|delete|deleteMany)$/]",
+    message:
+        'Builds are immutable (INV-06): never update, upsert or delete one.',
 };
 
 export default tseslint.config(
@@ -61,10 +70,18 @@ export default tseslint.config(
             'no-console': 'error',
         },
     },
+    // The only no-restricted-syntax entry: flat config would replace, not
+    // merge, its options if another block set it.
+    {
+        files: ['**/*.ts'],
+        rules: {
+            'no-restricted-syntax': ['error', buildMutation],
+        },
+    },
     // Flat config replaces a rule's options instead of merging them, so each
     // file kind gets exactly one no-restricted-imports entry with all its limits.
     {
-        files: ['src/modules/core/!(auth)/**/*.ts'],
+        files: ['src/modules/core/!(admin-auth)/**/*.ts'],
         rules: {
             'no-restricted-imports': ['error', { patterns: [noAuthModule] }],
         },
@@ -79,7 +96,7 @@ export default tseslint.config(
         },
     },
     {
-        files: ['src/modules/core/auth/**/*.controller.ts'],
+        files: ['src/modules/core/admin-auth/**/*.controller.ts'],
         rules: {
             'no-restricted-imports': [
                 'error',
@@ -100,7 +117,7 @@ export default tseslint.config(
         },
     },
     {
-        files: ['src/modules/core/auth/**/*.service.ts'],
+        files: ['src/modules/core/admin-auth/**/*.service.ts'],
         rules: {
             'no-restricted-imports': [
                 'error',
