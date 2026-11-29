@@ -47,19 +47,23 @@ pnpm dev
 - Web: http://localhost:3000 (lab routes: `/lab/viewer`, `/lab/api`)
 - API: http://localhost:4000/api/v1 (Swagger UI: http://localhost:4000/api/v1/docs)
 
-The seed creates `admin@example.com` / `password123` plus 20 random users.
+The seed creates the catalogue, the journal and one admin from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` (see `apps/api/.env.example`); `SEED_DEMO=true` adds demo builds and enquiries.
 
 ### API routes
 
-Every response is wrapped in `{ statusCode, message, data, timestamp }`. Auth is an RS256 JWT sent
-as `Authorization: Bearer <token>`.
+Every success is wrapped as `{ data }` and every failure as `{ error: { code, message, details? } }`.
+Admin auth is an RS256 JWT in HttpOnly cookies; the public routes need no auth. The full list is in Swagger UI.
 
-| Module   | Routes (under `/api/v1`)                                        |
-| -------- | --------------------------------------------------------------- |
-| `auth`   | `POST /auth/register`, `POST /auth/login`                       |
-| `users`  | CRUD on `/users` (create, list, delete: admin), `GET /users/me` |
-| `stats`  | `GET /stats/users/total`, `GET /stats/users/series` (admin)     |
-| `health` | `GET /health`                                                   |
+| Area | Routes (under `/api/v1`) |
+| --- | --- |
+| Catalogue | `GET /models`, `GET /models/{code}`, `GET /models/{code}/configurator`, `GET /models/{code}/assets` |
+| Configurator | `POST /configurator/validate` |
+| Saved builds | `POST /builds`, `GET /builds/{code}` (AVERO Codes) |
+| Journal | `GET /articles`, `GET /articles/{slug}` |
+| Enquiries | `POST /enquiries` (honeypot, 5 per hour per IP) |
+| Admin auth | `POST /admin/auth/login`, `/refresh`, `/logout`, `GET /admin/auth/me` (HttpOnly cookies) |
+| Admin | `/admin/models`, `/trims`, `/categories`, `/options`, `/rules`, `/articles`, `/assets`, `/builds`, `/enquiries` (session plus admin role; writes also need an allowed `Origin`) |
+| Health | `GET /health` |
 
 The API's layering rules live in [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md).
 
