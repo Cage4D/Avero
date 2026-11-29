@@ -28,3 +28,9 @@ export const validationFailed = (fields: ValidationField[]): AppException =>
 /** `ValidationPipe` exceptionFactory: every failed rule, unknown fields included (BR-41). */
 export const validationException = (errors: ValidationError[]): AppException =>
     validationFailed(flatten(errors));
+
+/** A keyset cursor that fails its signature or format check (Phase 4 §1 paging). */
+export const invalidCursor = (): AppException =>
+    validationFailed([
+        { path: 'cursor', rule: 'isCursor', message: 'cursor is invalid' },
+    ]);
