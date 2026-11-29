@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/api/v1/auth/login": {
+    "/api/v1/admin/auth/login": {
         parameters: {
             query?: never;
             header?: never;
@@ -13,23 +13,57 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Login and get JWT token */
-        post: operations["AuthController_login"];
+        /** E-12: sign in and receive the session cookies */
+        post: operations["AdminAuthController_login"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/me": {
+    "/api/v1/admin/auth/refresh": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get the signed-in admin */
-        get: operations["UsersController_getMe"];
+        get?: never;
+        put?: never;
+        /** E-14: rotate the refresh token */
+        post: operations["AdminAuthController_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** E-13: revoke the session and clear the cookies */
+        post: operations["AdminAuthController_logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-15: the signed-in admin */
+        get: operations["AdminAuthController_me"];
         put?: never;
         post?: never;
         delete?: never;
@@ -109,6 +143,512 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/configurator/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate a selection; returns price and conflicts
+         * @description Answers 200 for both valid and invalid selections.
+         */
+        post: operations["ConfiguratorController_validate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/builds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a valid configuration as an AVERO Code
+         * @description Same body as POST /configurator/validate. Prices are computed server-side; no idempotency (BR-17).
+         */
+        post: operations["BuildsController_save"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/builds/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Restore a saved build by its AVERO Code */
+        get: operations["BuildsController_restore"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{code}/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-04: the live 3D asset manifest by device tier */
+        get: operations["AssetManifestController_findManifest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/assets/upload-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** E-33: a presigned URL to upload one asset file to storage */
+        post: operations["AssetAdminController_createUploadToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-35: a model's asset versions, newest first */
+        get: operations["AssetAdminController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/assets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** E-36: make a verified version the live one */
+        patch: operations["AssetAdminController_goLive"];
+        trace?: never;
+    };
+    "/api/v1/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-06: published journal list, newest first */
+        get: operations["ArticlesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/articles/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-07: one published article with resolved SEO */
+        get: operations["ArticlesController_findBySlug"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-21: every article, drafts included */
+        get: operations["AdminArticlesController_list"];
+        put?: never;
+        /** E-23: create an article */
+        post: operations["AdminArticlesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/articles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-22: one article as stored */
+        get: operations["AdminArticlesController_get"];
+        put?: never;
+        post?: never;
+        /** E-25: delete an article */
+        delete: operations["AdminArticlesController_remove"];
+        options?: never;
+        head?: never;
+        /** E-24: edit an article (optimistic lock) */
+        patch: operations["AdminArticlesController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/builds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-19: saved builds, newest first, with enquiry counts */
+        get: operations["AdminBuildsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/builds/popular-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-20: most chosen options per category over a window */
+        get: operations["AdminBuildsController_popularOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * E-11: send an enquiry
+         * @description General, vehicle or test drive, optionally with an AVERO Code. Nobody is contacted (BR-24).
+         */
+        post: operations["EnquiryIntakeController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/enquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-16: enquiries, newest first, filtered */
+        get: operations["EnquiryAdminController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/enquiries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-17: one enquiry with its build and notes */
+        get: operations["EnquiryAdminController_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** E-18: move the status and/or add a note */
+        patch: operations["EnquiryAdminController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-27: models in sort order */
+        get: operations["ModelsAdminController_list"];
+        put?: never;
+        /** E-27: create a model */
+        post: operations["ModelsAdminController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/models/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-27: one model */
+        get: operations["ModelsAdminController_get"];
+        put?: never;
+        post?: never;
+        /** E-27: delete a model without trims or assets */
+        delete: operations["ModelsAdminController_remove"];
+        options?: never;
+        head?: never;
+        /** E-27: edit a model (status bumps the rules version) */
+        patch: operations["ModelsAdminController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/trims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-28: trims in sort order, optionally for one model */
+        get: operations["TrimsAdminController_list"];
+        put?: never;
+        /** E-28: create a trim (bumps the rules version) */
+        post: operations["TrimsAdminController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/trims/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-28: one trim */
+        get: operations["TrimsAdminController_get"];
+        put?: never;
+        post?: never;
+        /** E-28: delete a trim without builds (bumps the rules version) */
+        delete: operations["TrimsAdminController_remove"];
+        options?: never;
+        head?: never;
+        /** E-28: edit a trim (basePrice bumps the rules version) */
+        patch: operations["TrimsAdminController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-29: option categories in sort order */
+        get: operations["CategoriesAdminController_list"];
+        put?: never;
+        /** E-29: create a category */
+        post: operations["CategoriesAdminController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-29: one category */
+        get: operations["CategoriesAdminController_get"];
+        put?: never;
+        post?: never;
+        /** E-29: delete a category without options */
+        delete: operations["CategoriesAdminController_remove"];
+        options?: never;
+        head?: never;
+        /** E-29: edit a category (selection, required, sortOrder bump the version) */
+        patch: operations["CategoriesAdminController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-30: options in sort order, optionally for one category */
+        get: operations["OptionsAdminController_list"];
+        put?: never;
+        /** E-30: create an option */
+        post: operations["OptionsAdminController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/options/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-30: one option */
+        get: operations["OptionsAdminController_get"];
+        put?: never;
+        post?: never;
+        /** E-30: delete an unreferenced option */
+        delete: operations["OptionsAdminController_remove"];
+        options?: never;
+        head?: never;
+        /** E-30: edit an option (isDefault, categoryCode, sortOrder bump the version) */
+        patch: operations["OptionsAdminController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/trims/{trimId}/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-31: options offered on a trim, with prices */
+        get: operations["TrimOptionsAdminController_list"];
+        put?: never;
+        /** E-31: offer an option on a trim (bumps the rules version) */
+        post: operations["TrimOptionsAdminController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/trims/{trimId}/options/{optionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** E-31: withdraw an option from a trim (bumps the rules version) */
+        delete: operations["TrimOptionsAdminController_remove"];
+        options?: never;
+        head?: never;
+        /** E-31: change an offered option’s price (bumps the rules version) */
+        patch: operations["TrimOptionsAdminController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-32: rules, oldest first, optionally by type or trim */
+        get: operations["RulesAdminController_list"];
+        put?: never;
+        /** E-32: create a rule (bumps the rules version) */
+        post: operations["RulesAdminController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-32: one rule */
+        get: operations["RulesAdminController_get"];
+        put?: never;
+        post?: never;
+        /** E-32: delete a rule (bumps the rules version) */
+        delete: operations["RulesAdminController_remove"];
+        options?: never;
+        head?: never;
+        /** E-32: edit a rule (bumps the rules version) */
+        patch: operations["RulesAdminController_update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -135,40 +675,25 @@ export interface components {
         };
         /** @enum {string} */
         AdminRole: "admin";
-        AuthResponseUserDto: {
+        AdminProfileDto: {
             /** Format: uuid */
             id: string;
-            name: string;
             /** Format: email */
             email: string;
+            name: string;
             role: components["schemas"]["AdminRole"];
         };
-        AuthResponseDto: {
-            user: components["schemas"]["AuthResponseUserDto"];
-            accessToken: string;
+        AdminSessionResponseDto: {
+            admin: components["schemas"]["AdminProfileDto"];
         };
-        LoginDto: {
-            /** @example admin@avero.local */
+        AdminLoginDto: {
+            /**
+             * Format: email
+             * @example admin@avero.local
+             */
             email: string;
             /** @example change-me-locally */
             password: string;
-        };
-        /** @enum {string} */
-        AdminStatus: "active" | "disabled";
-        AdminUserResponseDto: {
-            /** Format: uuid */
-            id: string;
-            /** Format: email */
-            email: string;
-            name: string;
-            role: components["schemas"]["AdminRole"];
-            status: components["schemas"]["AdminStatus"];
-            /** Format: date-time */
-            lastLoginAt: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
         };
         /** @enum {string} */
         HealthStatus: "ok" | "degraded";
@@ -312,6 +837,927 @@ export interface components {
             categories: components["schemas"]["ConfiguratorCategoryDto"][];
             rules: components["schemas"]["ConfiguratorRuleDto"][];
         };
+        FixDto: {
+            /**
+             * @example [
+             *       "pkg-performance"
+             *     ]
+             */
+            add: string[];
+            /** @example [] */
+            remove: string[];
+        };
+        /** @enum {string} */
+        ConflictType: "excludes" | "missing_required" | "requires";
+        RequiresConflictDto: {
+            /** @example wheel-21-carbon */
+            option: string;
+            /** @example Carbon wheels need the Performance Package. */
+            message: string;
+            fix: components["schemas"]["FixDto"];
+            /**
+             * @description Price delta, in cents, of applying `fix`
+             * @example 840000
+             */
+            fixPrice: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "requires";
+            /** @example pkg-performance */
+            needs: string;
+        };
+        ExcludesConflictDto: {
+            /** @example wheel-21-carbon */
+            option: string;
+            /** @example Carbon wheels need the Performance Package. */
+            message: string;
+            fix: components["schemas"]["FixDto"];
+            /**
+             * @description Price delta, in cents, of applying `fix`
+             * @example 840000
+             */
+            fixPrice: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "excludes";
+            /** @example paint-ivory-pearl */
+            conflictsWith: string;
+        };
+        MissingRequiredConflictDto: {
+            /** @example wheel-21-carbon */
+            option: string;
+            /** @example Carbon wheels need the Performance Package. */
+            message: string;
+            fix: components["schemas"]["FixDto"];
+            /**
+             * @description Price delta, in cents, of applying `fix`
+             * @example 840000
+             */
+            fixPrice: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "missing_required";
+        };
+        PriceDto: {
+            /** @example 18950000 */
+            base: number;
+            /** @example 1200000 */
+            options: number;
+            /** @example 20150000 */
+            total: number;
+            currency: components["schemas"]["Currency"];
+        };
+        ValidationResultDto: {
+            /** @example gt-launch-edition */
+            trim: string;
+            valid: boolean;
+            /** @description Resolved selection, in display order */
+            selected: string[];
+            /** @description Included options, priced at zero */
+            included: string[];
+            conflicts: (components["schemas"]["RequiresConflictDto"] | components["schemas"]["ExcludesConflictDto"] | components["schemas"]["MissingRequiredConflictDto"])[];
+            price: components["schemas"]["PriceDto"];
+            /** @example 3 */
+            rulesVersion: number;
+        };
+        ValidateSelectionDto: {
+            /** @example gt-launch-edition */
+            trim: string;
+            /**
+             * @example [
+             *       "paint-obsidian-black",
+             *       "wheel-21-carbon"
+             *     ]
+             */
+            selected: string[];
+        };
+        BuildResponseDto: {
+            /** @example AV-7KQ2M9XD */
+            code: string;
+            /** @example gt */
+            model: string;
+            /** @example gt-launch-edition */
+            trim: string;
+            /**
+             * @description Resolved selection, as saved
+             * @example [
+             *       "paint-obsidian-black",
+             *       "wheel-21-carbon",
+             *       "pkg-performance"
+             *     ]
+             */
+            selected: string[];
+            /**
+             * @description Included options, priced at zero
+             * @example [
+             *       "brakes-carbon-ceramic"
+             *     ]
+             */
+            included: string[];
+            /** @description Frozen at save time, never repriced */
+            price: components["schemas"]["PriceDto"];
+            /** @example 3 */
+            rulesVersion: number;
+            /** @description True once the catalogue rules version has moved on */
+            outdated: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AssetTierFileDto: {
+            /** @example https://cdn.avero.example/gt/2027.01.3/gt-desktop.glb */
+            url: string;
+            /** @example 13800000 */
+            bytes: number;
+        };
+        AssetTiersDto: {
+            desktop: components["schemas"]["AssetTierFileDto"];
+            mobile: components["schemas"]["AssetTierFileDto"];
+            poster?: components["schemas"]["AssetTierFileDto"];
+        };
+        AssetManifestDto: {
+            /** @example gt */
+            model: string;
+            /** @example 2027.01.3 */
+            version: string;
+            tiers: components["schemas"]["AssetTiersDto"];
+            /** @example https://cdn.avero.example/env/studio-2k.hdr */
+            environment: string;
+            /**
+             * @description Material variant names, which are option codes (I-14)
+             * @example [
+             *       "paint-obsidian-black",
+             *       "wheel-21-forged-graphite"
+             *     ]
+             */
+            variants: string[];
+        };
+        /** @enum {string} */
+        UploadHttpMethod: "PUT";
+        UploadTokenDto: {
+            /** @example gt/2027.01.3/gt-desktop.glb */
+            pathname: string;
+            /** @description Presigned Vercel Blob URL scoped to pathname, content types and size; send the file as the body */
+            uploadUrl: string;
+            method: components["schemas"]["UploadHttpMethod"];
+            /** Format: date-time */
+            expiresAt: string;
+            /** @example 52428800 */
+            maxBytes: number;
+            /**
+             * @description Send one of these as Content-Type
+             * @example [
+             *       "model/gltf-binary"
+             *     ]
+             */
+            allowedContentTypes: string[];
+        };
+        /** @enum {string} */
+        UploadTier: "desktop" | "mobile" | "poster" | "environment";
+        CreateUploadTokenDto: {
+            /** @example gt */
+            modelCode: string;
+            /**
+             * @description I-14 label YYYY.MM.N, unused for the model
+             * @example 2027.01.3
+             */
+            version: string;
+            tier: components["schemas"]["UploadTier"];
+            /**
+             * @description <model>-<tier>.<ext>: .glb for desktop and mobile, .mp4 or .webp for poster, .hdr for environment
+             * @example gt-desktop.glb
+             */
+            fileName: string;
+            /** @example 13800000 */
+            bytes: number;
+        };
+        /** @enum {string} */
+        AssetStatus: "pending" | "verified" | "flagged" | "rejected";
+        /** @enum {string} */
+        AssetWarningCode: "SIZE_BUDGET" | "TIER_VARIANT_MISMATCH";
+        /** @enum {string} */
+        AssetTier: "desktop" | "mobile" | "poster";
+        AssetWarningDto: {
+            code: components["schemas"]["AssetWarningCode"];
+            tier?: components["schemas"]["AssetTier"];
+            /** @example 15400000 */
+            bytes?: number;
+            /** @example 15000000 */
+            budget?: number;
+        };
+        AssetFileDto: {
+            tier: components["schemas"]["AssetTier"];
+            /** @example https://cdn.avero.example/gt/2027.01.3/gt-desktop.glb */
+            url: string;
+            /** @example 13800000 */
+            bytes: number;
+            /** @example sha256:9f86d081884c7d659a2feaa0c55ad015… */
+            checksum: string;
+        };
+        AdminAssetVersionDto: {
+            /** @example cm5x0k2l40000abcd1234efgh */
+            id: string;
+            /** @example gt */
+            model: string;
+            /** @example 2027.01.3 */
+            version: string;
+            status: components["schemas"]["AssetStatus"];
+            isLive: boolean;
+            /**
+             * @example [
+             *       "paint-obsidian-black"
+             *     ]
+             */
+            variants: string[];
+            /** @example [] */
+            missingCodes: string[];
+            /** @example [] */
+            extraVariants: string[];
+            warnings: components["schemas"]["AssetWarningDto"][];
+            files: components["schemas"]["AssetFileDto"][];
+        };
+        AssetVersionPageDto: {
+            items: components["schemas"]["AdminAssetVersionDto"][];
+            nextCursor: string | null;
+        };
+        UpdateAssetVersionDto: {
+            /**
+             * @description Must be true; roll back by choosing an older version
+             * @example true
+             */
+            isLive: boolean;
+        };
+        /** @enum {string} */
+        ArticleCategory: "design" | "engineering" | "announcements";
+        ArticleListItemDto: {
+            /** @example drawing-the-gt */
+            slug: string;
+            /** @example Drawing the GT */
+            title: string;
+            /** @example How the GT got its line. */
+            excerpt: string;
+            category: components["schemas"]["ArticleCategory"];
+            /** @example https://cdn.avero.example/journal/2027/03/cover.jpg */
+            coverImageUrl: string;
+            /** @example Lena Vogt */
+            authorName: string;
+            /** Format: date-time */
+            publishedAt: string;
+        };
+        ArticlePageDto: {
+            items: components["schemas"]["ArticleListItemDto"][];
+            nextCursor: string | null;
+        };
+        ArticleSeoDto: {
+            /** @example Drawing the GT · AVERO */
+            metaTitle: string;
+            /** @example How the GT got its line. */
+            metaDescription: string;
+            /** @example https://cdn.avero.example/journal/2027/03/cover.jpg */
+            ogImageUrl: string;
+        };
+        ArticleDto: {
+            /** @example drawing-the-gt */
+            slug: string;
+            /** @example Drawing the GT */
+            title: string;
+            /** @example How the GT got its line. */
+            excerpt: string;
+            category: components["schemas"]["ArticleCategory"];
+            /** @example https://cdn.avero.example/journal/2027/03/cover.jpg */
+            coverImageUrl: string;
+            /** @example Lena Vogt */
+            authorName: string;
+            /** Format: date-time */
+            publishedAt: string;
+            /**
+             * @description TipTap document (BR-27 allow-list)
+             * @example {
+             *       "type": "doc",
+             *       "content": []
+             *     }
+             */
+            body: {
+                [key: string]: unknown;
+            };
+            seo: components["schemas"]["ArticleSeoDto"];
+        };
+        /** @enum {string} */
+        ArticleStatus: "draft" | "scheduled" | "published";
+        AdminArticleListItemDto: {
+            /** @example drawing-the-gt */
+            slug: string;
+            /** @example Drawing the GT */
+            title: string;
+            /** @example How the GT got its line. */
+            excerpt: string;
+            category: components["schemas"]["ArticleCategory"];
+            /** @example https://cdn.avero.example/journal/2027/03/cover.jpg */
+            coverImageUrl: string;
+            /** @example Lena Vogt */
+            authorName: string;
+            /** @example cm5x0k2l40000abcd1234efgh */
+            id: string;
+            status: components["schemas"]["ArticleStatus"];
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminArticlePageDto: {
+            items: components["schemas"]["AdminArticleListItemDto"][];
+            nextCursor: string | null;
+        };
+        AdminArticleDto: {
+            /** @example drawing-the-gt */
+            slug: string;
+            /** @example Drawing the GT */
+            title: string;
+            /** @example How the GT got its line. */
+            excerpt: string;
+            category: components["schemas"]["ArticleCategory"];
+            /** @example https://cdn.avero.example/journal/2027/03/cover.jpg */
+            coverImageUrl: string;
+            /** @example Lena Vogt */
+            authorName: string;
+            /** @example cm5x0k2l40000abcd1234efgh */
+            id: string;
+            status: components["schemas"]["ArticleStatus"];
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * @description TipTap document (BR-27 allow-list)
+             * @example {
+             *       "type": "doc",
+             *       "content": []
+             *     }
+             */
+            body: {
+                [key: string]: unknown;
+            };
+            metaTitle: string | null;
+            metaDescription: string | null;
+            ogImageUrl: string | null;
+            /** Format: date-time */
+            revalidatedAt: string | null;
+            /** @example cm5x0k2l40000abcd1234efgh */
+            createdById: string;
+            /** @example cm5x0k2l40000abcd1234efgh */
+            updatedById: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateArticleDto: {
+            /** @example drawing-the-gt */
+            slug: string;
+            /** @example Drawing the GT */
+            title: string;
+            excerpt: string;
+            category: components["schemas"]["ArticleCategory"];
+            /** @example https://cdn.avero.example/journal/2027/03/cover.jpg */
+            coverImageUrl: string;
+            /** @example Lena Vogt */
+            authorName: string;
+            /**
+             * @description TipTap document (BR-27 allow-list, at most 200 KB)
+             * @example {
+             *       "type": "doc",
+             *       "content": []
+             *     }
+             */
+            body: {
+                [key: string]: unknown;
+            };
+            /** @default draft */
+            status: components["schemas"]["ArticleStatus"];
+            /** Format: date-time */
+            publishedAt?: string | null;
+            metaTitle?: string | null;
+            metaDescription?: string | null;
+            ogImageUrl?: string | null;
+        };
+        UpdateArticleDto: {
+            /** @example drawing-the-gt */
+            slug?: string;
+            /** @example Drawing the GT */
+            title?: string;
+            excerpt?: string;
+            category?: components["schemas"]["ArticleCategory"];
+            /** @example https://cdn.avero.example/journal/2027/03/cover.jpg */
+            coverImageUrl?: string;
+            /** @example Lena Vogt */
+            authorName?: string;
+            /**
+             * @description TipTap document (BR-27 allow-list, at most 200 KB)
+             * @example {
+             *       "type": "doc",
+             *       "content": []
+             *     }
+             */
+            body?: {
+                [key: string]: unknown;
+            };
+            /** @default draft */
+            status: components["schemas"]["ArticleStatus"];
+            /** Format: date-time */
+            publishedAt?: string | null;
+            metaTitle?: string | null;
+            metaDescription?: string | null;
+            ogImageUrl?: string | null;
+            /** Format: date-time */
+            expectedUpdatedAt: string;
+        };
+        AdminBuildDto: {
+            /** @example AV-7KQ2M9XD */
+            code: string;
+            /** @example gt */
+            model: string;
+            /** @example gt-launch-edition */
+            trim: string;
+            /**
+             * @description Resolved selection, as saved
+             * @example [
+             *       "paint-obsidian-black",
+             *       "wheel-21-carbon",
+             *       "pkg-performance"
+             *     ]
+             */
+            selected: string[];
+            /**
+             * @description Included options, priced at zero
+             * @example [
+             *       "brakes-carbon-ceramic"
+             *     ]
+             */
+            included: string[];
+            /** @description Frozen at save time, never repriced */
+            price: components["schemas"]["PriceDto"];
+            /** @example 3 */
+            rulesVersion: number;
+            /** @description True once the catalogue rules version has moved on */
+            outdated: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** @example 2 */
+            enquiryCount: number;
+        };
+        AdminBuildPageDto: {
+            items: components["schemas"]["AdminBuildDto"][];
+            nextCursor: string | null;
+        };
+        PopularOptionDto: {
+            /** @example paint-obsidian-black */
+            code: string;
+            /** @example Obsidian Black */
+            name: string;
+            /** @example 168 */
+            count: number;
+            /**
+             * @description count / totalBuilds, rounded to 3 decimals
+             * @example 0.408
+             */
+            share: number;
+        };
+        PopularCategoryDto: {
+            /** @example paint */
+            category: string;
+            /** @description Most chosen first */
+            options: components["schemas"]["PopularOptionDto"][];
+        };
+        PopularOptionsDto: {
+            /**
+             * Format: date
+             * @example 2027-02-01
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description Exclusive
+             * @example 2027-03-02
+             */
+            to: string;
+            /** @example 412 */
+            totalBuilds: number;
+            categories: components["schemas"]["PopularCategoryDto"][];
+        };
+        EnquiryReceiptDto: {
+            /** @example cm4x9k2l40000abcd1234efgh */
+            reference: string;
+            /** @example true */
+            received: boolean;
+            /**
+             * @description AVERO is fictional: nobody will contact you (BR-24)
+             * @example true
+             */
+            demo: boolean;
+        };
+        /** @enum {string} */
+        EnquiryType: "general" | "vehicle" | "test_drive";
+        /**
+         * @description Test drives only
+         * @enum {string}
+         */
+        Showroom: "lisbon_atelier" | "milan_studio" | "munich_gallery";
+        CreateEnquiryDto: {
+            type: components["schemas"]["EnquiryType"];
+            /** @example Ana Silva */
+            name: string;
+            /**
+             * @description Stored lower-cased
+             * @example ana@example.com
+             */
+            email: string;
+            /** @example +351 912 345 678 */
+            phone?: string;
+            /** @example I'd like to drive this one. */
+            message: string;
+            /**
+             * @description `AV-XXXXXXXX` or `XXXXXXXX`, case-insensitive
+             * @example AV-7KQ2M9XD
+             */
+            buildCode?: string;
+            /**
+             * Format: date
+             * @description Test drives only; from tomorrow to one year ahead (UTC dates)
+             * @example 2027-03-14
+             */
+            preferredDate?: string;
+            /** @description Test drives only */
+            showroom?: components["schemas"]["Showroom"];
+            /** @description Must be true (CONSENT_REQUIRED otherwise) */
+            consent: boolean;
+            /** @description Honeypot: leave absent or empty */
+            website?: string;
+        };
+        /** @enum {string} */
+        EnquiryStatus: "new" | "contacted" | "scheduled" | "closed";
+        EnquiryListItemDto: {
+            /** @example cm4x9k2l40000abcd1234efgh */
+            id: string;
+            type: components["schemas"]["EnquiryType"];
+            status: components["schemas"]["EnquiryStatus"];
+            /** @example Ana Silva */
+            name: string;
+            /** @example ana@example.com */
+            email: string;
+            /** @example AV-7KQ2M9XD */
+            buildCode: string | null;
+            /**
+             * Format: date
+             * @example 2027-03-14
+             */
+            preferredDate: string | null;
+            showroom: components["schemas"]["Showroom"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @example 0 */
+            noteCount: number;
+        };
+        EnquiryPageDto: {
+            items: components["schemas"]["EnquiryListItemDto"][];
+            nextCursor: string | null;
+        };
+        EnquiryNoteAuthorDto: {
+            id: string;
+            /** @example Admin */
+            name: string;
+        };
+        EnquiryNoteDto: {
+            id: string;
+            /** @example Called, booked for Friday. */
+            body: string;
+            author: components["schemas"]["EnquiryNoteAuthorDto"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        EnquiryDetailDto: {
+            /** @example cm4x9k2l40000abcd1234efgh */
+            id: string;
+            type: components["schemas"]["EnquiryType"];
+            status: components["schemas"]["EnquiryStatus"];
+            /** @example Ana Silva */
+            name: string;
+            /** @example ana@example.com */
+            email: string;
+            /** @example AV-7KQ2M9XD */
+            buildCode: string | null;
+            /**
+             * Format: date
+             * @example 2027-03-14
+             */
+            preferredDate: string | null;
+            showroom: components["schemas"]["Showroom"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @example 0 */
+            noteCount: number;
+            phone: string | null;
+            message: string;
+            /** Format: date-time */
+            consentAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description The linked build in the E-05 shape */
+            build: components["schemas"]["BuildResponseDto"] | null;
+            /** @description Oldest first */
+            notes: components["schemas"]["EnquiryNoteDto"][];
+        };
+        UpdateEnquiryDto: {
+            /** @description Required when no note is given */
+            status?: components["schemas"]["EnquiryStatus"];
+            /**
+             * @description Required when no status is given
+             * @example Called, booked for Friday.
+             */
+            note?: string;
+            /** @description Optimistic check: CONFLICT unless the enquiry still has this status */
+            expectedStatus?: components["schemas"]["EnquiryStatus"];
+        };
+        AdminModelDto: {
+            /** @example cm5x0k2l40000abcd1234efgh */
+            id: string;
+            /** @example gt */
+            code: string;
+            /** @example AVERO GT */
+            name: string;
+            tagline: string | null;
+            status: components["schemas"]["ModelStatus"];
+            sortOrder: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminModelPageDto: {
+            items: components["schemas"]["AdminModelDto"][];
+            nextCursor: string | null;
+        };
+        /** @enum {string} */
+        CatalogueWarningCode: "OPTION_NOT_IN_LIVE_ASSET";
+        CatalogueWarningDto: {
+            code: components["schemas"]["CatalogueWarningCode"];
+            /** @example paint-aurora-green */
+            optionCode: string;
+            /** @example gt */
+            modelCode: string;
+            /** @example 2027.01.3 */
+            assetVersion: string;
+        };
+        ModelWriteResponseDto: {
+            /** @example 4 */
+            rulesVersion: number;
+            warnings: components["schemas"]["CatalogueWarningDto"][];
+            item: components["schemas"]["AdminModelDto"];
+        };
+        CreateModelDto: {
+            /** @example gt */
+            code: string;
+            /** @example AVERO GT */
+            name: string;
+            tagline?: string | null;
+            status: components["schemas"]["ModelStatus"];
+            sortOrder: number;
+        };
+        UpdateModelDto: {
+            /** @example gt */
+            code?: string;
+            /** @example AVERO GT */
+            name?: string;
+            tagline?: string | null;
+            status?: components["schemas"]["ModelStatus"];
+            sortOrder?: number;
+        };
+        AdminTrimDto: {
+            /** @example cm5x0k2l40000abcd1234efgh */
+            id: string;
+            /** @example gt-launch-edition */
+            code: string;
+            /** @example gt */
+            modelCode: string;
+            /** @example Launch Edition */
+            name: string;
+            /** @example 9850000 */
+            basePrice: number;
+            specs: components["schemas"]["TrimSpecsDto"];
+            sortOrder: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminTrimPageDto: {
+            items: components["schemas"]["AdminTrimDto"][];
+            nextCursor: string | null;
+        };
+        TrimWriteResponseDto: {
+            /** @example 4 */
+            rulesVersion: number;
+            warnings: components["schemas"]["CatalogueWarningDto"][];
+            item: components["schemas"]["AdminTrimDto"];
+        };
+        CreateTrimDto: {
+            /** @example gt-launch-edition */
+            code: string;
+            /** @example gt */
+            modelCode: string;
+            /** @example Launch Edition */
+            name: string;
+            /** @example 9850000 */
+            basePrice: number;
+            specs: components["schemas"]["TrimSpecsDto"];
+            sortOrder: number;
+        };
+        UpdateTrimDto: {
+            /** @example gt-launch-edition */
+            code?: string;
+            /** @example Launch Edition */
+            name?: string;
+            /** @example 9850000 */
+            basePrice?: number;
+            specs?: components["schemas"]["TrimSpecsDto"];
+            sortOrder?: number;
+        };
+        AdminCategoryDto: {
+            /** @example cm5x0k2l40000abcd1234efgh */
+            id: string;
+            /** @example paint */
+            code: string;
+            /** @example Paint */
+            name: string;
+            selection: components["schemas"]["SelectionMode"];
+            required: boolean;
+            sortOrder: number;
+        };
+        AdminCategoryPageDto: {
+            items: components["schemas"]["AdminCategoryDto"][];
+            nextCursor: string | null;
+        };
+        CategoryWriteResponseDto: {
+            /** @example 4 */
+            rulesVersion: number;
+            warnings: components["schemas"]["CatalogueWarningDto"][];
+            item: components["schemas"]["AdminCategoryDto"];
+        };
+        CreateCategoryDto: {
+            /** @example paint */
+            code: string;
+            /** @example Paint */
+            name: string;
+            selection: components["schemas"]["SelectionMode"];
+            required: boolean;
+            sortOrder: number;
+        };
+        UpdateCategoryDto: {
+            /** @example paint */
+            code?: string;
+            /** @example Paint */
+            name?: string;
+            selection?: components["schemas"]["SelectionMode"];
+            required?: boolean;
+            sortOrder?: number;
+        };
+        AdminOptionDto: {
+            /** @example cm5x0k2l40000abcd1234efgh */
+            id: string;
+            /** @example paint-obsidian-black */
+            code: string;
+            /** @example paint */
+            categoryCode: string;
+            /** @example Obsidian Black */
+            name: string;
+            description: string | null;
+            swatchHex: string | null;
+            thumbnailUrl: string | null;
+            isDefault: boolean;
+            sortOrder: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminOptionPageDto: {
+            items: components["schemas"]["AdminOptionDto"][];
+            nextCursor: string | null;
+        };
+        OptionWriteResponseDto: {
+            /** @example 4 */
+            rulesVersion: number;
+            warnings: components["schemas"]["CatalogueWarningDto"][];
+            item: components["schemas"]["AdminOptionDto"];
+        };
+        CreateOptionDto: {
+            /** @example paint-obsidian-black */
+            code: string;
+            /** @example paint */
+            categoryCode: string;
+            /** @example Obsidian Black */
+            name: string;
+            description?: string | null;
+            /** @example #0b0b0f */
+            swatchHex?: string | null;
+            thumbnailUrl?: string | null;
+            isDefault: boolean;
+            sortOrder: number;
+        };
+        UpdateOptionDto: {
+            /** @example paint-obsidian-black */
+            code?: string;
+            /** @example paint */
+            categoryCode?: string;
+            /** @example Obsidian Black */
+            name?: string;
+            description?: string | null;
+            /** @example #0b0b0f */
+            swatchHex?: string | null;
+            thumbnailUrl?: string | null;
+            isDefault?: boolean;
+            sortOrder?: number;
+        };
+        AdminTrimOptionDto: {
+            /** @example cm5x0k2l40000abcd1234efgh */
+            trimId: string;
+            /** @example gt-launch-edition */
+            trimCode: string;
+            /** @example cm5x0k2l40000abcd1234efgh */
+            optionId: string;
+            /** @example paint-obsidian-black */
+            optionCode: string;
+            /** @example 150000 */
+            price: number;
+        };
+        AdminTrimOptionPageDto: {
+            items: components["schemas"]["AdminTrimOptionDto"][];
+            nextCursor: string | null;
+        };
+        TrimOptionWriteResponseDto: {
+            /** @example 4 */
+            rulesVersion: number;
+            warnings: components["schemas"]["CatalogueWarningDto"][];
+            item: components["schemas"]["AdminTrimOptionDto"];
+        };
+        CreateTrimOptionDto: {
+            /** @example paint-obsidian-black */
+            optionCode: string;
+            /** @example 150000 */
+            price: number;
+        };
+        UpdateTrimOptionDto: {
+            /** @example 150000 */
+            price: number;
+        };
+        AdminRuleDto: {
+            /** @example cm5x0k2l40000abcd1234efgh */
+            id: string;
+            type: components["schemas"]["RuleType"];
+            /** @example seat-sport */
+            optionCode: string;
+            targetOptionCode: string | null;
+            trimCode: string | null;
+            message: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminRulePageDto: {
+            items: components["schemas"]["AdminRuleDto"][];
+            nextCursor: string | null;
+        };
+        RuleWriteResponseDto: {
+            /** @example 4 */
+            rulesVersion: number;
+            warnings: components["schemas"]["CatalogueWarningDto"][];
+            item: components["schemas"]["AdminRuleDto"];
+        };
+        CreateRuleDto: {
+            type: components["schemas"]["RuleType"];
+            /** @example seat-sport */
+            optionCode: string;
+            /** @example pkg-performance */
+            targetOptionCode?: string | null;
+            /** @example gt-launch-edition */
+            trimCode?: string | null;
+            /** @example Sport seats need the Performance package. */
+            message: string;
+        };
+        UpdateRuleDto: {
+            type?: components["schemas"]["RuleType"];
+            /** @example seat-sport */
+            optionCode?: string;
+            /** @example pkg-performance */
+            targetOptionCode?: string | null;
+            /** @example gt-launch-edition */
+            trimCode?: string | null;
+            /** @example Sport seats need the Performance package. */
+            message?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -321,7 +1767,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    AuthController_login: {
+    AdminAuthController_login: {
         parameters: {
             query?: never;
             header?: never;
@@ -330,7 +1776,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LoginDto"];
+                "application/json": components["schemas"]["AdminLoginDto"];
             };
         };
         responses: {
@@ -340,7 +1786,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiEnvelopeDto"] & {
-                        data: components["schemas"]["AuthResponseDto"];
+                        data: components["schemas"]["AdminSessionResponseDto"];
                     };
                 };
             };
@@ -362,6 +1808,15 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
             /** @description RATE_LIMITED */
             429: {
                 headers: {
@@ -371,9 +1826,18 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
+            /** @description SERVICE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
         };
     };
-    UsersController_getMe: {
+    AdminAuthController_refresh: {
         parameters: {
             query?: never;
             header?: never;
@@ -388,7 +1852,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiEnvelopeDto"] & {
-                        data: components["schemas"]["AdminUserResponseDto"];
+                        data: components["schemas"]["AdminSessionResponseDto"];
+                    };
+                };
+            };
+            /** @description SESSION_EXPIRED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AdminAuthController_logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AdminAuthController_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminSessionResponseDto"];
                     };
                 };
             };
@@ -401,8 +1933,8 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description RESOURCE_NOT_FOUND */
-            404: {
+            /** @description FORBIDDEN */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -563,6 +2095,3243 @@ export interface operations {
             };
             /** @description MODEL_NOT_CONFIGURABLE */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    ConfiguratorController_validate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateSelectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["ValidationResultDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description TRIM_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description MODEL_NOT_CONFIGURABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description OPTION_NOT_AVAILABLE */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    BuildsController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateSelectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["BuildResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description TRIM_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description MODEL_NOT_CONFIGURABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description OPTION_NOT_AVAILABLE | CONFIGURATION_INVALID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_GENERATION_FAILED */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    BuildsController_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `AV-XXXXXXXX` or `XXXXXXXX`, case-insensitive */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["BuildResponseDto"];
+                    };
+                };
+            };
+            /** @description BUILD_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AssetManifestController_findManifest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AssetManifestDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description MODEL_NOT_FOUND | ASSET_NOT_PUBLISHED */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description MODEL_NOT_CONFIGURABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AssetAdminController_createUploadToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUploadTokenDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["UploadTokenDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description MODEL_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description MODEL_NOT_CONFIGURABLE | VERSION_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description SERVICE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AssetAdminController_list: {
+        parameters: {
+            query: {
+                modelCode: string;
+                limit?: number;
+                /** @description Opaque; from nextCursor */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AssetVersionPageDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AssetAdminController_goLive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAssetVersionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminAssetVersionDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description ASSET_NOT_VERIFIED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    ArticlesController_list: {
+        parameters: {
+            query?: {
+                category?: components["schemas"]["ArticleCategory"];
+                limit?: number;
+                /** @description Opaque; from nextCursor */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["ArticlePageDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description SERVICE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    ArticlesController_findBySlug: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["ArticleDto"];
+                    };
+                };
+            };
+            /** @description ARTICLE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AdminArticlesController_list: {
+        parameters: {
+            query?: {
+                category?: components["schemas"]["ArticleCategory"];
+                limit?: number;
+                /** @description Opaque; from nextCursor */
+                cursor?: string;
+                status?: components["schemas"]["ArticleStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminArticlePageDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AdminArticlesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateArticleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminArticleDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description SLUG_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description INVALID_STATUS_TRANSITION */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AdminArticlesController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminArticleDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description ARTICLE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AdminArticlesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description ARTICLE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AdminArticlesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateArticleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminArticleDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description ARTICLE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description SLUG_TAKEN | CONFLICT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description INVALID_STATUS_TRANSITION */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AdminBuildsController_list: {
+        parameters: {
+            query?: {
+                /** @description Inclusive, UTC */
+                from?: string;
+                /** @description Exclusive, UTC */
+                to?: string;
+                trim?: string;
+                limit?: number;
+                /** @description Opaque; from nextCursor */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminBuildPageDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AdminBuildsController_popularOptions: {
+        parameters: {
+            query?: {
+                /** @description Inclusive, UTC */
+                from?: string;
+                /** @description Exclusive, UTC */
+                to?: string;
+                /** @description Comma-separated category codes */
+                categories?: string;
+                top?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["PopularOptionsDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    EnquiryIntakeController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEnquiryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["EnquiryReceiptDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED | CONSENT_REQUIRED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description BUILD_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    EnquiryAdminController_list: {
+        parameters: {
+            query?: {
+                type?: components["schemas"]["EnquiryType"];
+                status?: components["schemas"]["EnquiryStatus"];
+                /** @description Inclusive, by UTC calendar day of createdAt */
+                from?: string;
+                /** @description Inclusive, by UTC calendar day of createdAt */
+                to?: string;
+                hasBuild?: boolean;
+                limit?: number;
+                /** @description Opaque; from nextCursor */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["EnquiryPageDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    EnquiryAdminController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["EnquiryDetailDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description ENQUIRY_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    EnquiryAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEnquiryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["EnquiryDetailDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description ENQUIRY_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CONFLICT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description INVALID_STATUS_TRANSITION */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    ModelsAdminController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque; from nextCursor */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminModelPageDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    ModelsAdminController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateModelDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["ModelWriteResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    ModelsAdminController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminModelDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    ModelsAdminController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    ModelsAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateModelDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["ModelWriteResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TrimsAdminController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque; from nextCursor */
+                cursor?: string;
+                modelCode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminTrimPageDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TrimsAdminController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTrimDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["TrimWriteResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TrimsAdminController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminTrimDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TrimsAdminController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TrimsAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTrimDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["TrimWriteResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    CategoriesAdminController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque; from nextCursor */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminCategoryPageDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    CategoriesAdminController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["CategoryWriteResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    CategoriesAdminController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminCategoryDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    CategoriesAdminController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    CategoriesAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["CategoryWriteResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    OptionsAdminController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque; from nextCursor */
+                cursor?: string;
+                categoryCode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminOptionPageDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    OptionsAdminController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOptionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["OptionWriteResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    OptionsAdminController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminOptionDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    OptionsAdminController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    OptionsAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOptionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["OptionWriteResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT | RULE_CONFLICT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TrimOptionsAdminController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque; from nextCursor */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                trimId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminTrimOptionPageDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TrimOptionsAdminController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trimId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTrimOptionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["TrimOptionWriteResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TrimOptionsAdminController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trimId: string;
+                optionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TrimOptionsAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trimId: string;
+                optionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTrimOptionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["TrimOptionWriteResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RulesAdminController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Opaque; from nextCursor */
+                cursor?: string;
+                type?: components["schemas"]["RuleType"];
+                trimCode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminRulePageDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RulesAdminController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRuleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["RuleWriteResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT | RULE_CONFLICT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RulesAdminController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminRuleDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RulesAdminController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RulesAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRuleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["RuleWriteResponseDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CODE_TAKEN | CODE_IN_USE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description CATALOGUE_INVARIANT | RULE_CONFLICT */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
