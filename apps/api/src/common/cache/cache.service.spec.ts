@@ -32,3 +32,28 @@ describe('CacheService (in-memory fallback)', () => {
         }
     });
 });
+
+describe('CacheService shutdown', () => {
+    const createRedisCache = () => {
+        const config = {
+            get: jest.fn().mockReturnValue('redis://127.0.0.1:1'),
+        } as unknown as ConfigService;
+        const readiness = {
+            register: jest.fn(),
+        } as unknown as ReadinessService;
+        return new CacheService(config, readiness);
+    };
+
+    it('drops the socket instead of waiting on QUIT when Redis is down', async () => {
+        const cache = createRedisCache();
+        const redis = cache.getRedisClient();
+        if (!redis) throw new Error('expected a Redis client');
+        const quit = jest.spyOn(redis, 'quit');
+        const disconnect = jest.spyOn(redis, 'disconnect');
+
+        await cache.onModuleDestroy();
+
+        expect(quit).not.toHaveBeenCalled();
+        expect(disconnect).toHaveBeenCalled();
+    });
+});

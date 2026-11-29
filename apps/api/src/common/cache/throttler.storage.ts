@@ -2,6 +2,11 @@ import { Injectable } from '@nestjs/common';
 import type { ThrottlerStorage } from '@nestjs/throttler';
 import type { ThrottlerStorageRecord } from '@nestjs/throttler/dist/throttler-storage-record.interface';
 import { CacheService } from './cache.service.js';
+import { RateLimitStoreUnavailableError } from '../errors/rate-limit-store.error.js';
+import {
+    RATE_LIMIT_STORE_TIMED_OUT,
+    RATE_LIMIT_STORE_TIMEOUT_MS,
+} from '../enums/rate-limits.js';
 
 const INCREMENT_SCRIPT = `
 local hits = redis.call('INCR', KEYS[1])
@@ -38,13 +43,12 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
         const redis = this.cache.getRedisClient();
 
         if (redis) {
-            const raw = (await redis.eval(
-                INCREMENT_SCRIPT,
-                1,
-                storageKey,
-                ttl,
-            )) as [number, number];
-            return this.toRecord(raw[0], raw[1], limit, blockDuration);
+            const [hits, pttl] = await this.withTimeout(
+                redis.eval(INCREMENT_SCRIPT, 1, storageKey, ttl) as Promise<
+                    [number, number]
+                >,
+            );
+            return this.toRecord(hits, pttl, limit, blockDuration);
         }
 
         const now = Date.now();
@@ -61,6 +65,24 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
             limit,
             blockDuration,
         );
+    }
+
+    /** I-09: a store call that errors or outlasts the timeout means the store is down. */
+    private async withTimeout<T>(call: Promise<T>): Promise<T> {
+        let timer: NodeJS.Timeout | undefined;
+        const timeout = new Promise<never>((_, reject) => {
+            timer = setTimeout(
+                () => reject(new Error(RATE_LIMIT_STORE_TIMED_OUT)),
+                RATE_LIMIT_STORE_TIMEOUT_MS,
+            );
+        });
+        try {
+            return await Promise.race([call, timeout]);
+        } catch (error) {
+            throw new RateLimitStoreUnavailableError(error);
+        } finally {
+            clearTimeout(timer);
+        }
     }
 
     private toRecord(

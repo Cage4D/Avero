@@ -2,8 +2,6 @@ export const THROTTLE_TTL_MS = 60_000;
 
 export const DEFAULT_THROTTLE_LIMIT = 100;
 
-export const AUTH_THROTTLE_LIMIT = 10;
-
 export const CACHE_CONTROL_HEADER = 'Cache-Control';
 
 export const ETAG_HEADER = 'ETag';
@@ -24,3 +22,6 @@ export const CACHE_CLASS_METADATA = 'avero:cache-class';
 
 export const ETAG_OUTSIDE_REQUEST =
     'EtagContext.set was called outside a request handled by CacheHeadersInterceptor';
+
+/** ioredis `status` once the connection can serve commands. */
+export const REDIS_READY = 'ready';

@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { ReadinessService } from '../observability/readiness.service.js';
+import { REDIS_READY } from '../enums/cache.js';
 
 interface MemoryEntry {
     value: string;
@@ -59,8 +60,12 @@ export class CacheService implements OnModuleDestroy {
     }
 
     async onModuleDestroy(): Promise<void> {
-        if (this.redis) {
+        // QUIT waits for a connection, so on a Redis that is down it would
+        // hang shutdown; drop the socket instead.
+        if (this.redis?.status === REDIS_READY) {
             await this.redis.quit();
+        } else {
+            this.redis?.disconnect();
         }
         this.memory.clear();
     }
