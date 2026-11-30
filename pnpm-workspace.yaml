@@ -14,3 +14,19 @@ allowBuilds:
   cpu-features: false
   protobufjs: false
   ssh2: false
+
+# Q-SE-16: CI fails on a high or critical advisory, dev dependencies included
+# (prisma runs migrations at deploy with the production database URL).
+# An accepted exception is a GHSA id under `ignore`, each with a reason comment.
+audit:
+  level: high
+  ignore: []
+
+# Advisory fixes the upstream packages pin past (approved 2026-11-30). Drop each
+# one once its parent ships the fix.
+overrides:
+  # GHSA-mrhx-c7xc-m3w5: @vercel/blob 2.9.0 > @vercel/oidc 3.8.10 pins
+  # @vercel/cli-config 0.3.1, which pins zod 4.1.11.
+  '@vercel/cli-config@0.3.1>zod': 4.6.7
+  # GHSA-7589-6fvf-x4pw: @prisma/config 7.10.1 pins effect 3.20.0.
+  '@prisma/config>effect': 3.22.1

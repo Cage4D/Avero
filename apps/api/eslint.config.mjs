@@ -21,6 +21,25 @@ const serviceExpress = {
     message: 'Services must not depend on Express HTTP types.',
 };
 
+// Q-DX-04: Prisma only in common/repos (CLAUDE.md rule 2), for every file kind.
+const moduleDataAccess = {
+    regex: '/common/database/',
+    message:
+        'Prisma is reached only through common/repos; helpers, mappers and DTOs never import common/database.',
+};
+
+const commonToModules = {
+    regex: '(^|/)modules/',
+    message:
+        'common/ is shared by every module; it must never import from src/modules.',
+};
+
+const enumsPure = {
+    regex: '^\\.\\./|/generated/',
+    message:
+        'common/enums holds plain constants (src/lib imports them): only other enums and @nestjs/common.',
+};
+
 const noAuthModule = {
     regex: '(^|/)admin-auth/',
     message:
@@ -139,6 +158,77 @@ export default tseslint.config(
                         },
                     ],
                 },
+            ],
+        },
+    },
+    // Q-DX-04: module helpers, mappers and DTOs (services and controllers have
+    // their own entries above). Specs may wire across layers.
+    {
+        files: ['src/modules/core/!(admin-auth)/**/*.ts'],
+        ignores: ['**/*.service.ts', '**/*.controller.ts', '**/*.spec.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                { patterns: [moduleDataAccess, noAuthModule] },
+            ],
+        },
+    },
+    {
+        files: ['src/modules/core/admin-auth/**/*.ts'],
+        ignores: ['**/*.service.ts', '**/*.controller.ts', '**/*.spec.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                { patterns: [moduleDataAccess] },
+            ],
+        },
+    },
+    // Q-DX-04: common/ never depends on modules; only repos, the database
+    // module and the readiness ping touch Prisma.
+    {
+        files: ['src/common/**/*.ts'],
+        ignores: [
+            'src/common/repos/**',
+            'src/common/database/**',
+            'src/common/observability/readiness.service.ts',
+            'src/common/enums/**',
+            '**/*.spec.ts',
+        ],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                { patterns: [commonToModules, moduleDataAccess] },
+            ],
+        },
+    },
+    {
+        files: [
+            'src/common/repos/**/*.ts',
+            'src/common/database/**/*.ts',
+            'src/common/observability/readiness.service.ts',
+        ],
+        ignores: ['**/*.spec.ts'],
+        rules: {
+            'no-restricted-imports': ['error', { patterns: [commonToModules] }],
+        },
+    },
+    {
+        files: ['src/common/enums/**/*.ts'],
+        ignores: ['**/*.spec.ts'],
+        rules: {
+            'no-restricted-imports': ['error', { patterns: [enumsPure] }],
+        },
+    },
+    // Q-DX-03: one job per file. Code lines only, so doc comments never count
+    // against it. Specs, fixtures and test/ are exempt; prisma seeds are data
+    // and sit outside the lint glob.
+    {
+        files: ['src/**/*.ts', 'scripts/**/*.ts'],
+        ignores: ['**/*.spec.ts', '**/*.fixture.ts'],
+        rules: {
+            'max-lines': [
+                'error',
+                { max: 150, skipBlankLines: true, skipComments: true },
             ],
         },
     },
