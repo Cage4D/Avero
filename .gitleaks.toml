@@ -1,0 +1,16 @@
+# Q-SE-11 secret scan: gitleaks default rules plus allowlists for proven false
+# positives only. Each entry names the value, where it lives and why it is safe.
+# Add one only after reading the finding; never allowlist a whole directory.
+
+title = "AVERO gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Test fixture CRON_SECRET 'cron-secret-0123456789': a made-up value used by the cron guard, env and cron e2e/integration specs, never a real secret (checked 2026-11-30)"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^cron-secret-0123456789$''']
+paths = ['''^apps/api/(src|test)/.+\.(spec|e2e-spec|integration-spec)\.ts$''']
