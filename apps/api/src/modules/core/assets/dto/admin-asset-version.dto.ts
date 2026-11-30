@@ -99,3 +99,13 @@ export const adminAssetVersionSelect = {
 export type AdminAssetVersionRow = Prisma.AssetVersionGetPayload<{
     select: typeof adminAssetVersionSelect;
 }>;
+
+/** E-34 replay check: the stored version plus what the request is compared on. */
+export const registeredAssetVersionSelect = {
+    ...adminAssetVersionSelect,
+    environmentUrl: true,
+} as const satisfies Prisma.AssetVersionSelect;
+
+export type RegisteredAssetVersionRow = Prisma.AssetVersionGetPayload<{
+    select: typeof registeredAssetVersionSelect;
+}>;

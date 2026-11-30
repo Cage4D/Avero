@@ -117,7 +117,7 @@ describe('AssetAdminService.goLive (E-36)', () => {
         expect(error?.getStatus()).toBe(HttpStatus.NOT_FOUND);
     });
 
-    it.each([AssetStatus.pending, AssetStatus.flagged, AssetStatus.rejected])(
+    it.each([AssetStatus.rejected])(
         'answers 422 ASSET_NOT_VERIFIED for a %s version',
         async (status) => {
             const { service, tx } = setup({

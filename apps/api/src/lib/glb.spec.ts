@@ -1,49 +1,16 @@
-import { GlbInvalidError, inspectGlb } from './glb.js';
-
-const MAGIC = 0x46546c67;
-const JSON_TYPE = 0x4e4f534a;
-const BIN_TYPE = 0x004e4942;
-
-const pad4 = (bytes: Uint8Array, fill: number): Uint8Array => {
-    const padded = new Uint8Array(Math.ceil(bytes.length / 4) * 4).fill(fill);
-    padded.set(bytes);
-    return padded;
-};
-
-const chunk = (type: number, data: Uint8Array): Uint8Array => {
-    const out = new Uint8Array(8 + data.length);
-    const view = new DataView(out.buffer);
-    view.setUint32(0, data.length, true);
-    view.setUint32(4, type, true);
-    out.set(data, 8);
-    return out;
-};
-
-interface GlbOptions {
-    magic?: number;
-    version?: number;
-    /** Overrides the header's total length. */
-    length?: number;
-    chunks?: Uint8Array[];
-}
-
-/** A tiny GLB built in memory, so no binary fixtures are committed. */
-const glb = (json: unknown, options: GlbOptions = {}): Uint8Array => {
-    const text = new TextEncoder().encode(JSON.stringify(json));
-    const chunks = options.chunks ?? [chunk(JSON_TYPE, pad4(text, 0x20))];
-    const total = 12 + chunks.reduce((sum, c) => sum + c.length, 0);
-    const out = new Uint8Array(total);
-    const view = new DataView(out.buffer);
-    view.setUint32(0, options.magic ?? MAGIC, true);
-    view.setUint32(4, options.version ?? 2, true);
-    view.setUint32(8, options.length ?? total, true);
-    let offset = 12;
-    for (const c of chunks) {
-        out.set(c, offset);
-        offset += c.length;
-    }
-    return out;
-};
+import {
+    GlbInvalidError,
+    glbPrefixLength,
+    inspectGlb,
+    inspectGlbPrefix,
+} from './glb.js';
+import {
+    BIN_TYPE,
+    chunk,
+    glb,
+    JSON_TYPE,
+    pad4,
+} from '../../test/fixtures/glb.js';
 
 const withVariants = {
     asset: { version: '2.0' },
@@ -219,5 +186,45 @@ describe('inspectGlb (S-17)', () => {
         ],
     ])('rejects %s', (_, build, reason) => {
         expect(reasonOf(build())).toBe(reason);
+    });
+});
+
+describe('streamed GLB (E-34)', () => {
+    const json = {
+        asset: { version: '2.0' },
+        extensions: {
+            KHR_materials_variants: { variants: [{ name: 'paint-a' }] },
+        },
+    };
+
+    it('needs 20 bytes before it knows the prefix length', () => {
+        const file = glb(json);
+        expect(glbPrefixLength(file.subarray(0, 19))).toBeUndefined();
+        const length = glbPrefixLength(file.subarray(0, 20));
+        expect(length).toBeGreaterThan(20);
+        expect(length).toBeLessThanOrEqual(file.byteLength);
+    });
+
+    it('reads the variants from the prefix alone, checked against the streamed length', () => {
+        const file = glb(json);
+        const prefix = file.subarray(0, glbPrefixLength(file));
+        expect(inspectGlbPrefix(prefix, file.byteLength).variants).toEqual([
+            'paint-a',
+        ]);
+    });
+
+    it('rejects a stream shorter than the header says', () => {
+        const file = glb(json);
+        const prefix = file.subarray(0, glbPrefixLength(file));
+        expect(() => inspectGlbPrefix(prefix, file.byteLength - 4)).toThrow(
+            GlbInvalidError,
+        );
+    });
+
+    it('rejects a prefix cut inside the JSON chunk', () => {
+        const file = glb(json);
+        expect(() =>
+            inspectGlbPrefix(file.subarray(0, 24), file.byteLength),
+        ).toThrow(/overruns/);
     });
 });

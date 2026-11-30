@@ -46,7 +46,7 @@ const setup = ({
     };
     const service = new AssetUploadService(
         { findModel } as unknown as AssetRepo,
-        blob,
+        blob as unknown as BlobClient,
         { now: () => NOW },
     );
     return { service, findModel, presign };

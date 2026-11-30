@@ -12,6 +12,7 @@ const file = (tier: string, bytes: number) => ({
     tier,
     url: `${CDN}/gt-${tier}.glb`,
     bytes,
+    contentType: 'model/gltf-binary',
 });
 
 const liveVersion = (
@@ -57,9 +58,21 @@ describe('AssetManifestService.findManifest (S-15)', () => {
             model: 'gt',
             version: '2027.01.3',
             tiers: {
-                desktop: { url: `${CDN}/gt-desktop.glb`, bytes: 13_800_000 },
-                mobile: { url: `${CDN}/gt-mobile.glb`, bytes: 5_400_000 },
-                poster: { url: `${CDN}/gt-poster.glb`, bytes: 2_600_000 },
+                desktop: {
+                    url: `${CDN}/gt-desktop.glb`,
+                    bytes: 13_800_000,
+                    contentType: 'model/gltf-binary',
+                },
+                mobile: {
+                    url: `${CDN}/gt-mobile.glb`,
+                    bytes: 5_400_000,
+                    contentType: 'model/gltf-binary',
+                },
+                poster: {
+                    url: `${CDN}/gt-poster.glb`,
+                    bytes: 2_600_000,
+                    contentType: 'model/gltf-binary',
+                },
             },
             environment: 'https://cdn.avero.example/env/studio-2k.hdr',
             variants: ['paint-obsidian-black', 'wheel-21-carbon'],

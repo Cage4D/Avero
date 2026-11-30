@@ -74,6 +74,28 @@ export class AssetRepo extends AssetVersionQueries {
         }
     }
 
+    /** E-34: option codes the GLBs must carry (S-16 step 5). */
+    async findOptions<T extends Prisma.OptionFindManyArgs>(
+        params: Prisma.SelectSubset<T, Prisma.OptionFindManyArgs>,
+    ) {
+        try {
+            return await this.prisma.option.findMany(params);
+        } catch (error) {
+            return fail('Failed to list expected options', error);
+        }
+    }
+
+    /** E-34: D-11 with its D-12 files in one nested (atomic) insert. */
+    async create<T extends Prisma.AssetVersionCreateArgs>(
+        params: Prisma.SelectSubset<T, Prisma.AssetVersionCreateArgs>,
+    ) {
+        try {
+            return await this.prisma.assetVersion.create(params);
+        } catch (error) {
+            return fail('Failed to create asset version', error);
+        }
+    }
+
     /** E-36: runs `fn` in one read-committed interactive transaction. */
     transaction<T>(fn: (repo: AssetVersionQueries) => Promise<T>): Promise<T> {
         return this.prisma.$transaction((tx) =>

@@ -9,6 +9,12 @@ export class AssetTierFileDto {
 
     @ApiProperty({ example: 13_800_000 })
     bytes!: number;
+
+    @ApiProperty({
+        example: 'model/gltf-binary',
+        description: 'As stored; a poster is video/mp4 or image/webp',
+    })
+    contentType!: string;
 }
 
 export class AssetTiersDto {
@@ -55,7 +61,14 @@ export const manifestModelSelect = {
             version: true,
             environmentUrl: true,
             variants: true,
-            files: { select: { tier: true, url: true, bytes: true } },
+            files: {
+                select: {
+                    tier: true,
+                    url: true,
+                    bytes: true,
+                    contentType: true,
+                },
+            },
         },
     },
 } as const satisfies Prisma.ModelSelect;

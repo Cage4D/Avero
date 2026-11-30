@@ -1,23 +1,29 @@
 import { createHmac } from 'node:crypto';
 import type { ConfigService } from '@nestjs/config';
 import {
+    BlobNotFoundError,
+    head,
     issueSignedToken,
     presignUrl,
+    type HeadBlobResult,
     type IssuedSignedToken,
 } from '@vercel/blob';
 import { StorageError } from '../errors/storage.error.js';
 import { BlobClient, type UploadGrant } from './blob.client.js';
 
-// Only the network call is replaced; presignUrl is the real 2.9.0 code.
+// Only the network calls are replaced; presignUrl is the real 2.9.0 code.
 jest.mock('@vercel/blob', () => ({
     ...jest.requireActual<object>('@vercel/blob'),
     issueSignedToken: jest.fn(),
+    head: jest.fn(),
 }));
 const issue = jest.mocked(issueSignedToken);
+const headOf = jest.mocked(head);
 
 const RW_TOKEN = 'vercel_blob_rw_store123_secret';
 const SIGNING_KEY = 'client-signing-secret';
-const VALID_UNTIL = Date.UTC(2026, 10, 29, 12, 15);
+/** Relative, so the grant is always still valid when presignUrl checks it. */
+const VALID_UNTIL = Date.now() + 15 * 60_000;
 
 const GRANT: UploadGrant = {
     pathname: 'gt/2027.01.3/gt-desktop.glb',
@@ -148,5 +154,71 @@ describe('BlobClient.presignUpload (E-33 spike, I-03)', () => {
             StorageError,
         );
         expect(issue).not.toHaveBeenCalled();
+    });
+});
+
+describe('BlobClient reads (E-34)', () => {
+    const URL_ =
+        'https://store123.public.blob.vercel-storage.com/gt/2027.01.3/gt-desktop.glb';
+    const signal = new AbortController().signal;
+    afterEach(() => jest.restoreAllMocks());
+
+    it('derives the public host from the token', () => {
+        expect(client(RW_TOKEN).publicHost).toBe(
+            'store123.public.blob.vercel-storage.com',
+        );
+        expect(client(undefined).publicHost).toBeUndefined();
+    });
+
+    it('heads a file: its size and type, or undefined when absent', async () => {
+        headOf.mockResolvedValueOnce({
+            size: 42,
+            contentType: 'model/gltf-binary',
+        } as HeadBlobResult);
+        await expect(client(RW_TOKEN).head(URL_, signal)).resolves.toEqual({
+            size: 42,
+            contentType: 'model/gltf-binary',
+        });
+        expect(headOf).toHaveBeenCalledWith(URL_, {
+            token: RW_TOKEN,
+            abortSignal: signal,
+        });
+
+        headOf.mockRejectedValueOnce(new BlobNotFoundError());
+        await expect(
+            client(RW_TOKEN).head(URL_, signal),
+        ).resolves.toBeUndefined();
+
+        headOf.mockRejectedValueOnce(new Error('503'));
+        await expect(
+            client(RW_TOKEN).head(URL_, signal),
+        ).rejects.toBeInstanceOf(StorageError);
+    });
+
+    it('streams a file body chunk by chunk', async () => {
+        jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+            new Response(new Uint8Array([1, 2, 3, 4])),
+        );
+        const chunks: number[] = [];
+        for await (const chunk of client(RW_TOKEN).read(URL_, signal)) {
+            chunks.push(...chunk);
+        }
+        expect(chunks).toEqual([1, 2, 3, 4]);
+    });
+
+    it('turns a failed fetch or a non-2xx answer into StorageError', async () => {
+        const drain = async () => {
+            for await (const chunk of client(RW_TOKEN).read(URL_, signal)) {
+                void chunk;
+            }
+        };
+        jest.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+            new Error('reset'),
+        );
+        await expect(drain()).rejects.toBeInstanceOf(StorageError);
+        jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+            new Response('gone', { status: 404 }),
+        );
+        await expect(drain()).rejects.toBeInstanceOf(StorageError);
     });
 });

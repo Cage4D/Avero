@@ -74,3 +74,33 @@ export const VERSION_TAKEN =
     'This version label is already used for the model.';
 
 export const UPLOAD_FILE_NAME_RULE = 'uploadFileName';
+
+/** BR-34: GLB size budgets; over budget is a SIZE_BUDGET warning, not a refusal. */
+export const GLB_SIZE_BUDGETS = {
+    desktop: 15_000_000,
+    mobile: 6_000_000,
+} as const;
+
+/** E-34 fetches and hashes every file within this budget (S-16 asks for 60 s overall). */
+export const ASSET_REGISTER_TIMEOUT_MS = 45_000;
+
+/** D-12 checksums are `sha256:<hex>`. */
+export const CHECKSUM_PREFIX = 'sha256:';
+
+/** I-13: the log event the "asset registration rejected" alert matches. */
+export const ASSET_REJECTED_EVENT = 'asset_registration_rejected';
+
+/** At most this many missing codes go into the alert log line. */
+export const ASSET_REJECTED_LOG_CODES = 20;
+
+/** Vercel Blob public URLs: `https://<storeId>.public.blob.vercel-storage.com/<pathname>`. */
+export const BLOB_PUBLIC_HOST_SUFFIX = '.public.blob.vercel-storage.com';
+
+export const ASSET_URL_INVALID_MESSAGE =
+    'A file URL is not the path issued for this version.';
+export const ASSET_FILE_MISSING_MESSAGE =
+    'A file is missing from storage or its size differs.';
+export const ASSET_INVALID_MESSAGE = 'A GLB file could not be read.';
+
+/** Longest file URL E-34 accepts (our host plus an issued path fits well within). */
+export const ASSET_URL_MAX_LENGTH = 512;

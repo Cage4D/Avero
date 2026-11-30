@@ -79,6 +79,12 @@ export class AssetManifestService {
         tier: AssetTier,
     ): AssetTierFileDto | undefined {
         const file = files.find((f) => f.tier === tier);
-        return file && { url: file.url, bytes: file.bytes };
+        return (
+            file && {
+                url: file.url,
+                bytes: file.bytes,
+                contentType: file.contentType,
+            }
+        );
     }
 }

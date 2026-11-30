@@ -90,26 +90,52 @@ const variantNames = (extensions: unknown): string[] => {
 };
 
 /**
- * S-17: checks the 12-byte header (magic, version 2, total length) and reads
- * only the JSON chunk; the binary chunk is never parsed.
+ * How many leading bytes hold the header and the whole JSON chunk, so a
+ * streamed file can keep just those. Undefined until the first 20 bytes
+ * (header and chunk header) are in.
  */
-export const inspectGlb = (bytes: Uint8Array): GlbInspection => {
-    if (bytes.byteLength < GLB_HEADER_BYTES)
+export const glbPrefixLength = (head: Uint8Array): number | undefined => {
+    if (head.byteLength < GLB_HEADER_BYTES + GLB_CHUNK_HEADER_BYTES) {
+        return undefined;
+    }
+    const view = new DataView(head.buffer, head.byteOffset, head.byteLength);
+    return (
+        GLB_HEADER_BYTES +
+        GLB_CHUNK_HEADER_BYTES +
+        view.getUint32(GLB_HEADER_BYTES, true)
+    );
+};
+
+/**
+ * S-17 on a streamed file: `prefix` is its first bytes (at least the header
+ * and JSON chunk, see `glbPrefixLength`), `totalBytes` its full length. Checks
+ * the 12-byte header (magic, version 2, total length) and reads only the JSON
+ * chunk; the binary chunk is never parsed.
+ */
+export const inspectGlbPrefix = (
+    prefix: Uint8Array,
+    totalBytes: number,
+): GlbInspection => {
+    if (prefix.byteLength < GLB_HEADER_BYTES)
         throw new GlbInvalidError('truncated header');
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const view = new DataView(
+        prefix.buffer,
+        prefix.byteOffset,
+        prefix.byteLength,
+    );
     if (view.getUint32(0, true) !== GLB_MAGIC)
         throw new GlbInvalidError('bad magic');
     const version = view.getUint32(4, true);
     if (version !== GLB_VERSION) {
         throw new GlbInvalidError(`unsupported glTF version ${version}`);
     }
-    if (view.getUint32(8, true) !== bytes.byteLength) {
+    if (view.getUint32(8, true) !== totalBytes) {
         throw new GlbInvalidError(
             'length does not match the file (truncated?)',
         );
     }
 
-    const json = jsonChunk(view, bytes);
+    const json = jsonChunk(view, prefix);
     if (!isRecord(json))
         throw new GlbInvalidError('JSON root is not an object');
     return {
@@ -119,3 +145,7 @@ export const inspectGlb = (bytes: Uint8Array): GlbInspection => {
         materialCount: lengthOf(json.materials, 'materials'),
     };
 };
+
+/** S-17 on a whole file in memory. */
+export const inspectGlb = (bytes: Uint8Array): GlbInspection =>
+    inspectGlbPrefix(bytes, bytes.byteLength);
