@@ -868,6 +868,261 @@
         ]
       }
     },
+    "/api/v1/admin/assets": {
+      "post": {
+        "operationId": "AssetAdminController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterAssetVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiEnvelopeDto"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AdminAssetVersionDto"
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiEnvelopeDto"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AdminAssetVersionDto"
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "MODEL_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MODEL_NOT_CONFIGURABLE | VERSION_TAKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ASSET_URL_INVALID | ASSET_FILE_MISSING | ASSET_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "avero_admin_at": []
+          }
+        ],
+        "summary": "E-34: register an uploaded version; verified or rejected (OD-05). 200 on an identical replay",
+        "tags": [
+          "admin-assets"
+        ]
+      },
+      "get": {
+        "operationId": "AssetAdminController_list",
+        "parameters": [
+          {
+            "name": "modelCode",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "example": "gt",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque; from nextCursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiEnvelopeDto"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AssetVersionPageDto"
+                        }
+                      },
+                      "required": [
+                        "data"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "avero_admin_at": []
+          }
+        ],
+        "summary": "E-35: a model's asset versions, newest first",
+        "tags": [
+          "admin-assets"
+        ]
+      }
+    },
     "/api/v1/admin/assets/upload-token": {
       "post": {
         "operationId": "AssetAdminController_createUploadToken",
@@ -988,113 +1243,6 @@
           }
         ],
         "summary": "E-33: a presigned URL to upload one asset file to storage",
-        "tags": [
-          "admin-assets"
-        ]
-      }
-    },
-    "/api/v1/admin/assets": {
-      "get": {
-        "operationId": "AssetAdminController_list",
-        "parameters": [
-          {
-            "name": "modelCode",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "maxLength": 64,
-              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-              "example": "gt",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "Opaque; from nextCursor",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ApiEnvelopeDto"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/AssetVersionPageDto"
-                        }
-                      },
-                      "required": [
-                        "data"
-                      ]
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "VALIDATION_FAILED",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "UNAUTHORIZED",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "FORBIDDEN",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "avero_admin_at": []
-          }
-        ],
-        "summary": "E-35: a model's asset versions, newest first",
         "tags": [
           "admin-assets"
         ]
@@ -2121,7 +2269,7 @@
     },
     "/api/v1/enquiries": {
       "post": {
-        "description": "General, vehicle or test drive, optionally with an AVERO Code. Nobody is contacted (BR-24).",
+        "description": "General, vehicle or test drive, optionally with an AVERO Code. Send `captchaToken` when Turnstile is on (I-10). Nobody is contacted (BR-24).",
         "operationId": "EnquiryIntakeController_submit",
         "parameters": [],
         "requestBody": {
@@ -2161,7 +2309,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_FAILED | CONSENT_REQUIRED",
+            "description": "VALIDATION_FAILED | CAPTCHA_FAILED | CONSENT_REQUIRED",
             "content": {
               "application/json": {
                 "schema": {
@@ -6706,11 +6854,17 @@
           "bytes": {
             "type": "number",
             "example": 13800000
+          },
+          "contentType": {
+            "type": "string",
+            "example": "model/gltf-binary",
+            "description": "As stored; a poster is video/mp4 or image/webp"
           }
         },
         "required": [
           "url",
-          "bytes"
+          "bytes",
+          "contentType"
         ]
       },
       "AssetTiersDto": {
@@ -6769,117 +6923,10 @@
           "variants"
         ]
       },
-      "UploadHttpMethod": {
-        "type": "string",
-        "enum": [
-          "PUT"
-        ]
-      },
-      "UploadTokenDto": {
-        "type": "object",
-        "properties": {
-          "pathname": {
-            "type": "string",
-            "example": "gt/2027.01.3/gt-desktop.glb"
-          },
-          "uploadUrl": {
-            "type": "string",
-            "description": "Presigned Vercel Blob URL scoped to pathname, content types and size; send the file as the body"
-          },
-          "method": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/UploadHttpMethod"
-              }
-            ]
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "maxBytes": {
-            "type": "integer",
-            "example": 52428800
-          },
-          "allowedContentTypes": {
-            "example": [
-              "model/gltf-binary"
-            ],
-            "description": "Send one of these as Content-Type",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "pathname",
-          "uploadUrl",
-          "method",
-          "expiresAt",
-          "maxBytes",
-          "allowedContentTypes"
-        ]
-      },
-      "UploadTier": {
-        "type": "string",
-        "enum": [
-          "desktop",
-          "mobile",
-          "poster",
-          "environment"
-        ]
-      },
-      "CreateUploadTokenDto": {
-        "type": "object",
-        "properties": {
-          "modelCode": {
-            "type": "string",
-            "example": "gt",
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-            "maxLength": 64
-          },
-          "version": {
-            "type": "string",
-            "example": "2027.01.3",
-            "description": "I-14 label YYYY.MM.N, unused for the model",
-            "pattern": "^\\d{4}\\.(0[1-9]|1[0-2])\\.[1-9]\\d*$",
-            "maxLength": 16
-          },
-          "tier": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/UploadTier"
-              }
-            ]
-          },
-          "fileName": {
-            "type": "string",
-            "example": "gt-desktop.glb",
-            "description": "<model>-<tier>.<ext>: .glb for desktop and mobile, .mp4 or .webp for poster, .hdr for environment",
-            "maxLength": 96
-          },
-          "bytes": {
-            "type": "integer",
-            "example": 13800000,
-            "minimum": 1,
-            "maximum": 52428800
-          }
-        },
-        "required": [
-          "modelCode",
-          "version",
-          "tier",
-          "fileName",
-          "bytes"
-        ]
-      },
       "AssetStatus": {
         "type": "string",
         "enum": [
-          "pending",
           "verified",
-          "flagged",
           "rejected"
         ]
       },
@@ -7030,6 +7077,185 @@
           "extraVariants",
           "warnings",
           "files"
+        ]
+      },
+      "AssetFileInputDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "https://abc123.public.blob.vercel-storage.com/gt/2027.01.3/gt-desktop.glb",
+            "maxLength": 512
+          },
+          "bytes": {
+            "type": "integer",
+            "example": 13800000,
+            "minimum": 1,
+            "maximum": 52428800
+          }
+        },
+        "required": [
+          "url",
+          "bytes"
+        ]
+      },
+      "AssetFilesInputDto": {
+        "type": "object",
+        "properties": {
+          "desktop": {
+            "$ref": "#/components/schemas/AssetFileInputDto"
+          },
+          "mobile": {
+            "$ref": "#/components/schemas/AssetFileInputDto"
+          },
+          "poster": {
+            "description": ".mp4 video or .webp still; optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssetFileInputDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "desktop",
+          "mobile"
+        ]
+      },
+      "RegisterAssetVersionDto": {
+        "type": "object",
+        "properties": {
+          "modelCode": {
+            "type": "string",
+            "example": "gt",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 64
+          },
+          "version": {
+            "type": "string",
+            "example": "2027.01.3",
+            "pattern": "^\\d{4}\\.(0[1-9]|1[0-2])\\.[1-9]\\d*$",
+            "maxLength": 16
+          },
+          "files": {
+            "$ref": "#/components/schemas/AssetFilesInputDto"
+          },
+          "environmentUrl": {
+            "type": "string",
+            "example": "https://abc123.public.blob.vercel-storage.com/gt/2027.01.3/gt-environment.hdr",
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "modelCode",
+          "version",
+          "files",
+          "environmentUrl"
+        ]
+      },
+      "UploadHttpMethod": {
+        "type": "string",
+        "enum": [
+          "PUT"
+        ]
+      },
+      "UploadTokenDto": {
+        "type": "object",
+        "properties": {
+          "pathname": {
+            "type": "string",
+            "example": "gt/2027.01.3/gt-desktop.glb"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "description": "Presigned Vercel Blob URL scoped to pathname, content types and size; send the file as the body"
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UploadHttpMethod"
+              }
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxBytes": {
+            "type": "integer",
+            "example": 52428800
+          },
+          "allowedContentTypes": {
+            "example": [
+              "model/gltf-binary"
+            ],
+            "description": "Send one of these as Content-Type",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "pathname",
+          "uploadUrl",
+          "method",
+          "expiresAt",
+          "maxBytes",
+          "allowedContentTypes"
+        ]
+      },
+      "UploadTier": {
+        "type": "string",
+        "enum": [
+          "desktop",
+          "mobile",
+          "poster",
+          "environment"
+        ]
+      },
+      "CreateUploadTokenDto": {
+        "type": "object",
+        "properties": {
+          "modelCode": {
+            "type": "string",
+            "example": "gt",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 64
+          },
+          "version": {
+            "type": "string",
+            "example": "2027.01.3",
+            "description": "I-14 label YYYY.MM.N, unused for the model",
+            "pattern": "^\\d{4}\\.(0[1-9]|1[0-2])\\.[1-9]\\d*$",
+            "maxLength": 16
+          },
+          "tier": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UploadTier"
+              }
+            ]
+          },
+          "fileName": {
+            "type": "string",
+            "example": "gt-desktop.glb",
+            "description": "<model>-<tier>.<ext>: .glb for desktop and mobile, .mp4 or .webp for poster, .hdr for environment",
+            "maxLength": 96
+          },
+          "bytes": {
+            "type": "integer",
+            "example": 13800000,
+            "minimum": 1,
+            "maximum": 52428800
+          }
+        },
+        "required": [
+          "modelCode",
+          "version",
+          "tier",
+          "fileName",
+          "bytes"
         ]
       },
       "AssetVersionPageDto": {
@@ -7856,6 +8082,11 @@
             "type": "string",
             "description": "Honeypot: leave absent or empty",
             "maxLength": 2000
+          },
+          "captchaToken": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "Cloudflare Turnstile token (I-10). Required when the server has Turnstile on (CAPTCHA_FAILED otherwise); ignored when it is off."
           }
         },
         "required": [
@@ -8532,6 +8763,10 @@
           },
           "sortOrder": {
             "type": "integer"
+          },
+          "rendersIn3d": {
+            "type": "boolean",
+            "description": "Options need a material variant in the GLB (E-34)."
           }
         },
         "required": [
@@ -8540,7 +8775,8 @@
           "name",
           "selection",
           "required",
-          "sortOrder"
+          "sortOrder",
+          "rendersIn3d"
         ]
       },
       "AdminCategoryPageDto": {
@@ -8613,6 +8849,10 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 100000
+          },
+          "rendersIn3d": {
+            "type": "boolean",
+            "default": true
           }
         },
         "required": [
@@ -8651,6 +8891,10 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 100000
+          },
+          "rendersIn3d": {
+            "type": "boolean",
+            "default": true
           }
         }
       },

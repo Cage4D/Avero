@@ -217,6 +217,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-35: a model's asset versions, newest first */
+        get: operations["AssetAdminController_list"];
+        put?: never;
+        /** E-34: register an uploaded version; verified or rejected (OD-05). 200 on an identical replay */
+        post: operations["AssetAdminController_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/assets/upload-token": {
         parameters: {
             query?: never;
@@ -228,23 +246,6 @@ export interface paths {
         put?: never;
         /** E-33: a presigned URL to upload one asset file to storage */
         post: operations["AssetAdminController_createUploadToken"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/assets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** E-35: a model's asset versions, newest first */
-        get: operations["AssetAdminController_list"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -384,7 +385,7 @@ export interface paths {
         put?: never;
         /**
          * E-11: send an enquiry
-         * @description General, vehicle or test drive, optionally with an AVERO Code. Nobody is contacted (BR-24).
+         * @description General, vehicle or test drive, optionally with an AVERO Code. Send `captchaToken` when Turnstile is on (I-10). Nobody is contacted (BR-24).
          */
         post: operations["EnquiryIntakeController_submit"];
         delete?: never;
@@ -974,6 +975,11 @@ export interface components {
             url: string;
             /** @example 13800000 */
             bytes: number;
+            /**
+             * @description As stored; a poster is video/mp4 or image/webp
+             * @example model/gltf-binary
+             */
+            contentType: string;
         };
         AssetTiersDto: {
             desktop: components["schemas"]["AssetTierFileDto"];
@@ -998,46 +1004,7 @@ export interface components {
             variants: string[];
         };
         /** @enum {string} */
-        UploadHttpMethod: "PUT";
-        UploadTokenDto: {
-            /** @example gt/2027.01.3/gt-desktop.glb */
-            pathname: string;
-            /** @description Presigned Vercel Blob URL scoped to pathname, content types and size; send the file as the body */
-            uploadUrl: string;
-            method: components["schemas"]["UploadHttpMethod"];
-            /** Format: date-time */
-            expiresAt: string;
-            /** @example 52428800 */
-            maxBytes: number;
-            /**
-             * @description Send one of these as Content-Type
-             * @example [
-             *       "model/gltf-binary"
-             *     ]
-             */
-            allowedContentTypes: string[];
-        };
-        /** @enum {string} */
-        UploadTier: "desktop" | "mobile" | "poster" | "environment";
-        CreateUploadTokenDto: {
-            /** @example gt */
-            modelCode: string;
-            /**
-             * @description I-14 label YYYY.MM.N, unused for the model
-             * @example 2027.01.3
-             */
-            version: string;
-            tier: components["schemas"]["UploadTier"];
-            /**
-             * @description <model>-<tier>.<ext>: .glb for desktop and mobile, .mp4 or .webp for poster, .hdr for environment
-             * @example gt-desktop.glb
-             */
-            fileName: string;
-            /** @example 13800000 */
-            bytes: number;
-        };
-        /** @enum {string} */
-        AssetStatus: "pending" | "verified" | "flagged" | "rejected";
+        AssetStatus: "verified" | "rejected";
         /** @enum {string} */
         AssetWarningCode: "SIZE_BUDGET" | "TIER_VARIANT_MISMATCH";
         /** @enum {string} */
@@ -1080,6 +1047,66 @@ export interface components {
             extraVariants: string[];
             warnings: components["schemas"]["AssetWarningDto"][];
             files: components["schemas"]["AssetFileDto"][];
+        };
+        AssetFileInputDto: {
+            /** @example https://abc123.public.blob.vercel-storage.com/gt/2027.01.3/gt-desktop.glb */
+            url: string;
+            /** @example 13800000 */
+            bytes: number;
+        };
+        AssetFilesInputDto: {
+            desktop: components["schemas"]["AssetFileInputDto"];
+            mobile: components["schemas"]["AssetFileInputDto"];
+            /** @description .mp4 video or .webp still; optional */
+            poster?: components["schemas"]["AssetFileInputDto"];
+        };
+        RegisterAssetVersionDto: {
+            /** @example gt */
+            modelCode: string;
+            /** @example 2027.01.3 */
+            version: string;
+            files: components["schemas"]["AssetFilesInputDto"];
+            /** @example https://abc123.public.blob.vercel-storage.com/gt/2027.01.3/gt-environment.hdr */
+            environmentUrl: string;
+        };
+        /** @enum {string} */
+        UploadHttpMethod: "PUT";
+        UploadTokenDto: {
+            /** @example gt/2027.01.3/gt-desktop.glb */
+            pathname: string;
+            /** @description Presigned Vercel Blob URL scoped to pathname, content types and size; send the file as the body */
+            uploadUrl: string;
+            method: components["schemas"]["UploadHttpMethod"];
+            /** Format: date-time */
+            expiresAt: string;
+            /** @example 52428800 */
+            maxBytes: number;
+            /**
+             * @description Send one of these as Content-Type
+             * @example [
+             *       "model/gltf-binary"
+             *     ]
+             */
+            allowedContentTypes: string[];
+        };
+        /** @enum {string} */
+        UploadTier: "desktop" | "mobile" | "poster" | "environment";
+        CreateUploadTokenDto: {
+            /** @example gt */
+            modelCode: string;
+            /**
+             * @description I-14 label YYYY.MM.N, unused for the model
+             * @example 2027.01.3
+             */
+            version: string;
+            tier: components["schemas"]["UploadTier"];
+            /**
+             * @description <model>-<tier>.<ext>: .glb for desktop and mobile, .mp4 or .webp for poster, .hdr for environment
+             * @example gt-desktop.glb
+             */
+            fileName: string;
+            /** @example 13800000 */
+            bytes: number;
         };
         AssetVersionPageDto: {
             items: components["schemas"]["AdminAssetVersionDto"][];
@@ -1395,6 +1422,8 @@ export interface components {
             consent: boolean;
             /** @description Honeypot: leave absent or empty */
             website?: string;
+            /** @description Cloudflare Turnstile token (I-10). Required when the server has Turnstile on (CAPTCHA_FAILED otherwise); ignored when it is off. */
+            captchaToken?: string;
         };
         /** @enum {string} */
         EnquiryStatus: "new" | "contacted" | "scheduled" | "closed";
@@ -1594,6 +1623,8 @@ export interface components {
             selection: components["schemas"]["SelectionMode"];
             required: boolean;
             sortOrder: number;
+            /** @description Options need a material variant in the GLB (E-34). */
+            rendersIn3d: boolean;
         };
         AdminCategoryPageDto: {
             items: components["schemas"]["AdminCategoryDto"][];
@@ -1613,6 +1644,8 @@ export interface components {
             selection: components["schemas"]["SelectionMode"];
             required: boolean;
             sortOrder: number;
+            /** @default true */
+            rendersIn3d: boolean;
         };
         UpdateCategoryDto: {
             /** @example paint */
@@ -1622,6 +1655,8 @@ export interface components {
             selection?: components["schemas"]["SelectionMode"];
             required?: boolean;
             sortOrder?: number;
+            /** @default true */
+            rendersIn3d: boolean;
         };
         AdminOptionDto: {
             /** @example cm5x0k2l40000abcd1234efgh */
@@ -2345,6 +2380,157 @@ export interface operations {
             };
         };
     };
+    AssetAdminController_list: {
+        parameters: {
+            query: {
+                modelCode: string;
+                limit?: number;
+                /** @description Opaque; from nextCursor */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AssetVersionPageDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AssetAdminController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterAssetVersionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminAssetVersionDto"];
+                    };
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
+                        data: components["schemas"]["AdminAssetVersionDto"];
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHORIZED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description MODEL_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description MODEL_NOT_CONFIGURABLE | VERSION_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description ASSET_URL_INVALID | ASSET_FILE_MISSING | ASSET_INVALID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description SERVICE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
     AssetAdminController_createUploadToken: {
         parameters: {
             query?: never;
@@ -2424,59 +2610,6 @@ export interface operations {
             };
             /** @description SERVICE_UNAVAILABLE */
             503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-        };
-    };
-    AssetAdminController_list: {
-        parameters: {
-            query: {
-                modelCode: string;
-                limit?: number;
-                /** @description Opaque; from nextCursor */
-                cursor?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiEnvelopeDto"] & {
-                        data: components["schemas"]["AssetVersionPageDto"];
-                    };
-                };
-            };
-            /** @description VALIDATION_FAILED */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-            /** @description UNAUTHORIZED */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-            /** @description FORBIDDEN */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3089,7 +3222,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description VALIDATION_FAILED | CONSENT_REQUIRED */
+            /** @description VALIDATION_FAILED | CAPTCHA_FAILED | CONSENT_REQUIRED */
             400: {
                 headers: {
                     [name: string]: unknown;
