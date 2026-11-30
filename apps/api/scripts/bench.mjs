@@ -113,7 +113,25 @@ async function main() {
     const health = await measure(`${base}/health`, {}, 1000, 20);
     const modelGt = await measure(`${base}/models/gt`, {}, 1000, 20);
 
-    process.stdout.write(`${JSON.stringify({ health, modelGt }, null, 2)}\n`);
+    // S-01: the pure engine on the budget case, against its 1 ms median budget.
+    const {
+        measureBudgetCase,
+    } = require('../dist/src/lib/rules-engine/budget-snapshot.fixture');
+    const { validateSelection } = require('../dist/src/lib/rules-engine/index');
+    const {
+        RULES_ENGINE_BUDGET_MS,
+    } = require('../dist/src/common/enums/rules-engine');
+    const engine = measureBudgetCase(validateSelection);
+    const rulesEngine = {
+        medianMs: Number(engine.medianMs.toFixed(3)),
+        p95Ms: Number(engine.p95Ms.toFixed(3)),
+        budgetMs: RULES_ENGINE_BUDGET_MS,
+        withinBudget: engine.medianMs < RULES_ENGINE_BUDGET_MS,
+    };
+
+    process.stdout.write(
+        `${JSON.stringify({ health, modelGt, rulesEngine }, null, 2)}\n`,
+    );
 
     await app.close();
 }

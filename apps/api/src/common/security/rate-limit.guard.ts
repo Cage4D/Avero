@@ -21,6 +21,7 @@ import {
 import { blockedRateLimitHeaders } from '../../lib/rate-limit-headers.js';
 import { countsSubject } from '../../lib/rate-limit-policy.js';
 import { emailSubjectKey, trustedIp } from '../../lib/rate-limit-subjects.js';
+import { loadTestBypass } from '../../lib/load-test-bypass.js';
 import { whenStoreDown } from './rate-limit-outage.js';
 
 const UNKNOWN_CLIENT = 'unknown';
@@ -35,13 +36,15 @@ const UNKNOWN_CLIENT = 'unknown';
  * - gives a 429 the X-RateLimit-* headers of the window that blocked it;
  * - when the store is down, fails open or closed per the route's policy
  *   (routes without one are reads, so they fail open);
- * - does nothing in `RATE_LIMIT_MODE=firewall` (OD-01, Phase 7 §10).
+ * - does nothing in `RATE_LIMIT_MODE=firewall` (OD-01, Phase 7 §10), or for
+ *   the Q-PF-02 load-test header outside production (lib/load-test-bypass).
  */
 @Injectable()
 export class RateLimitGuard extends ThrottlerGuard {
     private readonly rateLimitLogger = new Logger(RateLimitGuard.name);
     private readonly trustedHeader?: string;
     private readonly firewallMode: boolean;
+    private readonly bypass: ReturnType<typeof loadTestBypass>;
 
     constructor(
         @InjectThrottlerOptions() options: ThrottlerModuleOptions,
@@ -56,10 +59,15 @@ export class RateLimitGuard extends ThrottlerGuard {
         this.firewallMode =
             config.get<RateLimitMode>('RATE_LIMIT_MODE') ===
             RateLimitMode.FIREWALL;
+        this.bypass = loadTestBypass((key) => config.get<string>(key));
+        if (this.bypass.enabled) this.rateLimitLogger.warn('Bypass on');
     }
 
     override canActivate(context: ExecutionContext): Promise<boolean> {
-        if (this.firewallMode) return Promise.resolve(true);
+        const { headers } = context.switchToHttp().getRequest<Request>();
+        if (this.firewallMode || this.bypass.allows(headers)) {
+            return Promise.resolve(true);
+        }
         return super.canActivate(context);
     }
 

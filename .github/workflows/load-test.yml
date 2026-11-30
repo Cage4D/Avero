@@ -1,0 +1,68 @@
+name: Load test (staging)
+
+# Q-PF-02: E-03 and E-09 at 50 rps each for 5 minutes against staging, p95
+# within the Phase 1 §8 SLOs. Manual only; never on push or PR, never against
+# production (the app refuses LOAD_TEST_BYPASS_SECRET when APP_ENV=production).
+#
+# Needs a `staging` GitHub environment with:
+#   vars.STAGING_URL                 base URL of the staging API, no /api/v1
+#   secrets.LOAD_TEST_BYPASS_SECRET  same value as the staging app's env
+on:
+  workflow_dispatch:
+    inputs:
+      duration:
+        description: Measured duration (k6 format)
+        default: 5m
+        required: true
+      model:
+        description: Configurable model code for E-03 and E-09
+        default: gt
+        required: true
+
+concurrency:
+  group: load-test-staging
+  cancel-in-progress: false
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      # v1.3.0, pinned by commit.
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece
+        with:
+          k6-version: 2.4.0
+
+      - name: Check the staging URL is set
+        env:
+          BASE_URL: ${{ vars.STAGING_URL }}
+        run: |
+          if [ -z "$BASE_URL" ]; then
+            echo "::error::Set vars.STAGING_URL in the staging environment."
+            exit 1
+          fi
+
+      # Exits 99 when a threshold fails, which fails the job.
+      - name: Run k6
+        env:
+          BASE_URL: ${{ vars.STAGING_URL }}
+          LOAD_TEST_BYPASS_SECRET: ${{ secrets.LOAD_TEST_BYPASS_SECRET }}
+          DURATION: ${{ inputs.duration }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          k6 run \
+            --summary-export "$RUNNER_TEMP/k6-summary.json" \
+            apps/api/load/configurator.k6.js
+
+      - name: Upload the summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: k6-summary
+          path: ${{ runner.temp }}/k6-summary.json
+          retention-days: 30

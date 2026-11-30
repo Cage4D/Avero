@@ -1,5 +1,6 @@
 export * from './admin-rate-limit.guard.js';
 export * from './auth-user.type.js';
+export * from './client-ip.resolver.js';
 export * from './cookies.js';
 export * from './cron-secret.guard.js';
 export * from './current-user.decorator.js';
