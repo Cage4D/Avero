@@ -3,6 +3,7 @@ import { Writable } from 'node:stream';
 import { HttpStatus } from '@nestjs/common';
 import request from 'supertest';
 import { ADMIN_AUTH_ROUTE } from '../../src/common/enums/auth.js';
+import { ENQUIRIES_ROUTE } from '../../src/common/enums/enquiries.js';
 import { REQUEST_ID_HEADER_LOWER } from '../../src/common/enums/observability.js';
 import { hashIp, logHashKey } from '../../src/lib/log-redact.js';
 import { API_PREFIX } from '../../src/openapi.js';
@@ -31,6 +32,8 @@ const ACCESS_KEYS = [
     'status',
     'time',
 ];
+/** Just over the 1 MB JSON limit (Q-IV-12). */
+const OVER_LIMIT = 1024 * 1024 + 1;
 const WAIT_MS = 1_000;
 const POLL_MS = 10;
 const BOOT_TIMEOUT_MS = 30_000;
@@ -68,7 +71,10 @@ describe('Request logs (I-13)', () => {
         ctx = await bootTestApp({
             inMemory: true,
             controllers: [ErrorProbeController],
-            env: { TRUSTED_IP_HEADER: 'x-real-ip' },
+            env: {
+                TRUSTED_IP_HEADER: 'x-real-ip',
+                TURNSTILE_SECRET_KEY: undefined,
+            },
             logs,
         });
     }, BOOT_TIMEOUT_MS);
@@ -163,6 +169,28 @@ describe('Request logs (I-13)', () => {
         expect(others.length).toBeGreaterThan(0);
     });
 
+    it('a body over the limit still gets its request id and one access line', async () => {
+        const id = randomUUID();
+        const res = await request(ctx.httpServer)
+            .post(`/${API_PREFIX}/${ADMIN_AUTH_ROUTE}/login`)
+            .set(REQUEST_ID_HEADER_LOWER, id)
+            .set('Origin', ORIGIN)
+            .set('Content-Type', 'application/json')
+            .send(
+                JSON.stringify({
+                    email: EMAIL,
+                    padding: 'a'.repeat(OVER_LIMIT),
+                }),
+            );
+        expect(res.status).toBe(HttpStatus.PAYLOAD_TOO_LARGE);
+
+        const [line, ...extra] = await accessOf(id);
+        expect(extra).toEqual([]);
+        expect(line).toMatchObject({ status: 413, level: 'warn', route: null });
+        expect(rawOf(id)).not.toContain(EMAIL);
+        expect(res.headers[REQUEST_ID_HEADER_LOWER]).toBe(id);
+    });
+
     it('an unmatched request logs route null, never the raw URL', async () => {
         const id = randomUUID();
         const res = await get(`/${API_PREFIX}/nowhere/abc123?token=xyz`, id);
@@ -173,6 +201,55 @@ describe('Request logs (I-13)', () => {
         expect(rawOf(id)).not.toContain('abc123');
         expect(rawOf(id)).not.toContain('xyz');
     });
+
+    it.each([
+        [
+            'a failed admin sign-in',
+            `/${API_PREFIX}/${ADMIN_AUTH_ROUTE}/login`,
+            { email: EMAIL, password: PASSWORD },
+            'Admin sign-in failed',
+        ],
+        [
+            'an enquiry caught by the honeypot',
+            `/${API_PREFIX}/${ENQUIRIES_ROUTE}`,
+            {
+                type: 'general',
+                name: 'Ana Silva',
+                email: 'ana@example.com',
+                message: 'Hello',
+                consent: true,
+                website: 'http://spam.example',
+            },
+            'Honeypot',
+        ],
+    ])(
+        'one client IP: %s logs the same ipHash as its access line',
+        async (_label, path, body, marker) => {
+            const id = randomUUID();
+            await request(ctx.httpServer)
+                .post(path)
+                .set(REQUEST_ID_HEADER_LOWER, id)
+                .set('Origin', ORIGIN)
+                .set('x-real-ip', CLIENT_IP)
+                .send(body);
+            const [access] = await accessOf(id);
+            const service = parsed().find(
+                (l) =>
+                    l.requestId === id &&
+                    typeof l.msg === 'string' &&
+                    l.msg.includes(marker),
+            );
+            expect(String(service?.msg)).toContain(
+                `ip=${String(access.ipHash)}`,
+            );
+            expect(access.ipHash).toBe(
+                hashIp(
+                    CLIENT_IP,
+                    logHashKey(process.env.JWT_PRIVATE_KEY ?? ''),
+                ),
+            );
+        },
+    );
 
     it('Q-OB-02: a generated request id is the one in the header and in the line', async () => {
         const res = await request(ctx.httpServer).get(

@@ -263,6 +263,73 @@ describe('Catalogue admin: E-27–E-32 guards, versions and INV-02 (integration)
         expect(errorOf(again).code).toBe(ErrorCode.CODE_TAKEN);
     });
 
+    it('E-29: rendersIn3d is quiet, and turning it on warns about the options the live GLB lacks', async () => {
+        const live = await prisma.assetVersion.findFirstOrThrow({
+            where: { model: { code: 'gt' }, isLive: true },
+        });
+        const pkg = await prisma.optionCategory.findUniqueOrThrow({
+            where: { code: 'package' },
+            include: {
+                options: {
+                    where: {
+                        trims: { some: { trim: { model: { code: 'gt' } } } },
+                    },
+                    select: { code: true },
+                },
+            },
+        });
+        const pkgCodes = pkg.options.map((o) => o.code).sort();
+        expect(pkg.rendersIn3d).toBe(false);
+        expect(pkgCodes.length).toBeGreaterThan(0);
+        await prisma.assetVersion.update({
+            where: { id: live.id },
+            data: {
+                variants: live.variants.filter((c) => !pkgCodes.includes(c)),
+            },
+        });
+        const warned = (res: Response) =>
+            dataOf<Write>(res).warnings.map((w) => w.optionCode);
+
+        // While package is off, its codes are not expected in the GLB.
+        const offer = await admin(
+            'post',
+            `trims/${ids['gt-launch-edition']}/options`,
+        )
+            .send({ optionCode: 'paint-aurora-green', price: 1 })
+            .expect(HttpStatus.CREATED);
+        expect(warned(offer)).toContain('paint-aurora-green');
+        expect(warned(offer).filter((c) => pkgCodes.includes(c))).toEqual([]);
+        const green = await prisma.option.findUniqueOrThrow({
+            where: { code: 'paint-aurora-green' },
+        });
+        await admin(
+            'delete',
+            `trims/${ids['gt-launch-edition']}/options/${green.id}`,
+        ).expect(HttpStatus.NO_CONTENT);
+
+        const n = await version();
+        const on = await admin('patch', `categories/${pkg.id}`)
+            .send({ rendersIn3d: true })
+            .expect(HttpStatus.OK);
+        expect(dataOf<Write>(on)).toMatchObject({
+            item: { code: 'package', rendersIn3d: true },
+            rulesVersion: n,
+        });
+        expect(warned(on).filter((c) => pkgCodes.includes(c))).toEqual(
+            pkgCodes,
+        );
+        expect(await version()).toBe(n);
+
+        const off = await admin('patch', `categories/${pkg.id}`)
+            .send({ rendersIn3d: false })
+            .expect(HttpStatus.OK);
+        expect(dataOf<Write>(off).warnings).toEqual([]);
+        await prisma.assetVersion.update({
+            where: { id: live.id },
+            data: { variants: live.variants },
+        });
+    });
+
     it('INV-07: an option code used by the live asset cannot change', async () => {
         const res = await admin(
             'patch',
@@ -407,6 +474,150 @@ describe('Catalogue admin: E-27–E-32 guards, versions and INV-02 (integration)
             ErrorCode.CODE_IN_USE,
             ErrorCode.CODE_IN_USE,
         ]);
+    });
+
+    it('Q-DI-06: each Phase 4 §9 row bumps on its listed changes and stays on quiet ones', async () => {
+        const gt = await prisma.model.findUniqueOrThrow({
+            where: { code: 'gt' },
+        });
+        const pkg = await prisma.optionCategory.findUniqueOrThrow({
+            where: { code: 'package' },
+        });
+        const green = await prisma.option.findUniqueOrThrow({
+            where: { code: 'paint-aurora-green' },
+        });
+        const step = async (
+            label: string,
+            send: () => request.Test,
+            delta: 0 | 1,
+        ) => {
+            const n = await version();
+            const res = await send();
+            expect({ label, status: res.status < 300 }).toEqual({
+                label,
+                status: true,
+            });
+            expect({ label, version: await version() }).toEqual({
+                label,
+                version: n + delta,
+            });
+            return res;
+        };
+
+        await step(
+            'E-27 name is quiet',
+            () => admin('patch', `models/${gt.id}`).send({ name: 'AVERO GT ' }),
+            0,
+        );
+        await step(
+            'E-27 status bumps',
+            () => admin('patch', `models/${gt.id}`).send({ status: 'teaser' }),
+            1,
+        );
+        await step(
+            'E-27 status back bumps',
+            () =>
+                admin('patch', `models/${gt.id}`).send({
+                    status: 'live',
+                    name: gt.name,
+                }),
+            1,
+        );
+        const trim = await step(
+            'E-28 create bumps',
+            () =>
+                admin('post', 'trims').send({
+                    code: 'rs-test',
+                    modelCode: 'rs',
+                    name: 'Test',
+                    basePrice: 1,
+                    specs: {
+                        powerKw: 1,
+                        torqueNm: 1,
+                        zeroTo100S: 1,
+                        topSpeedKmh: 1,
+                        weightKg: 1,
+                        extras: {},
+                    },
+                    sortOrder: 9,
+                }),
+            1,
+        );
+        const trimId = (trim.body as { data: Write<{ id: string }> }).data.item
+            .id;
+        await step(
+            'E-28 sortOrder is quiet',
+            () => admin('patch', `trims/${trimId}`).send({ sortOrder: 8 }),
+            0,
+        );
+        await step(
+            'E-28 delete bumps',
+            () => admin('delete', `trims/${trimId}`),
+            1,
+        );
+        await step(
+            'E-29 name is quiet',
+            () =>
+                admin('patch', `categories/${pkg.id}`).send({
+                    name: 'Packages ',
+                }),
+            0,
+        );
+        await step(
+            'E-29 sortOrder bumps',
+            () =>
+                admin('patch', `categories/${pkg.id}`).send({
+                    sortOrder: pkg.sortOrder + 1,
+                }),
+            1,
+        );
+        await step(
+            'E-29 restore bumps',
+            () =>
+                admin('patch', `categories/${pkg.id}`).send({
+                    sortOrder: pkg.sortOrder,
+                    name: pkg.name,
+                }),
+            1,
+        );
+        await step(
+            'E-30 name is quiet',
+            () =>
+                admin('patch', `options/${green.id}`).send({ name: 'Aurora' }),
+            0,
+        );
+        await step(
+            'E-30 sortOrder bumps',
+            () =>
+                admin('patch', `options/${green.id}`).send({
+                    sortOrder: green.sortOrder + 1,
+                }),
+            1,
+        );
+        const rule = await step(
+            'E-32 create bumps',
+            () =>
+                admin('post', 'rules').send({
+                    type: 'excludes',
+                    optionCode: 'paint-aurora-green',
+                    targetOptionCode: 'pkg-performance',
+                    message: 'Not with Aurora Green.',
+                }),
+            1,
+        );
+        const ruleId = (rule.body as { data: Write<{ id: string }> }).data.item
+            .id;
+        await step(
+            'E-32 update bumps',
+            () =>
+                admin('patch', `rules/${ruleId}`).send({ message: 'Changed.' }),
+            1,
+        );
+        await step(
+            'E-32 delete bumps',
+            () => admin('delete', `rules/${ruleId}`),
+            1,
+        );
     });
 
     it('lists page with signed cursors and filters', async () => {

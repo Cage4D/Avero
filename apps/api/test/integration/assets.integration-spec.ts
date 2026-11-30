@@ -91,7 +91,7 @@ describe('3D assets: E-04 manifest, E-35 list, E-36 go-live (integration)', () =
         const versions: [string, AssetStatus, number][] = [
             ['2027.01.1', AssetStatus.verified, 1],
             ['2027.01.2', AssetStatus.verified, 2],
-            ['2027.01.3', AssetStatus.flagged, 3],
+            ['2027.01.3', AssetStatus.rejected, 3],
             // Same createdAt: the id breaks the tie in E-35's order.
             ['2027.02.1', AssetStatus.verified, 4],
             ['2027.02.2', AssetStatus.verified, 4],
@@ -146,14 +146,17 @@ describe('3D assets: E-04 manifest, E-35 list, E-36 go-live (integration)', () =
                     desktop: {
                         url: 'https://cdn.avero.example/gt/2027.01.1/gt-desktop.glb',
                         bytes: 13_800_000,
+                        contentType: 'model/gltf-binary',
                     },
                     mobile: {
                         url: 'https://cdn.avero.example/gt/2027.01.1/gt-mobile.glb',
                         bytes: 5_400_000,
+                        contentType: 'model/gltf-binary',
                     },
                     poster: {
                         url: 'https://cdn.avero.example/gt/2027.01.1/gt-poster.mp4',
                         bytes: 2_600_000,
+                        contentType: 'video/mp4',
                     },
                 },
                 environment: 'https://cdn.avero.example/env/studio-2k.hdr',
@@ -200,11 +203,11 @@ describe('3D assets: E-04 manifest, E-35 list, E-36 go-live (integration)', () =
             expect(res.headers[ETAG_HEADER.toLowerCase()]).toBe(firstEtag);
         });
 
-        it('refuses a flagged version (422), an unknown id (404), isLive false (400) and a missing Origin (403)', async () => {
-            const flagged = await goLive(ids['2027.01.3']).expect(
+        it('refuses a rejected version (422), an unknown id (404), isLive false (400) and a missing Origin (403)', async () => {
+            const rejected = await goLive(ids['2027.01.3']).expect(
                 HttpStatus.UNPROCESSABLE_ENTITY,
             );
-            expect(errorOf(flagged).code).toBe(ErrorCode.ASSET_NOT_VERIFIED);
+            expect(errorOf(rejected).code).toBe(ErrorCode.ASSET_NOT_VERIFIED);
             const unknown = await goLive('nosuchversion').expect(
                 HttpStatus.NOT_FOUND,
             );

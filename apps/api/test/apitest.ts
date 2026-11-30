@@ -20,6 +20,8 @@ import { AdminSessionRepo } from '../src/common/repos/admin-session.repo.js';
 import { MetricsService } from '../src/common/observability/metrics.service.js';
 import { ReadinessService } from '../src/common/observability/readiness.service.js';
 import { pinoHttpOptions } from '../src/common/observability/logger.options.js';
+import { ACCESS_LOG } from '../src/common/enums/observability.js';
+import { pinoHttp } from 'pino-http';
 
 export interface TestKeyPair {
     privateKeyB64: string;
@@ -273,12 +275,18 @@ export const bootTestApp = async (options?: {
     }
 
     if (options?.logs) {
-        builder.overrideProvider(PARAMS_PROVIDER_TOKEN).useValue({
-            pinoHttp: [
-                { ...pinoHttpOptions(new ConfigService()), level: 'info' },
-                options.logs,
-            ],
-        });
+        const logOptions = {
+            ...pinoHttpOptions(new ConfigService()),
+            level: 'info',
+        };
+        builder
+            .overrideProvider(PARAMS_PROVIDER_TOKEN)
+            .useValue({
+                pinoHttp: [logOptions, options.logs],
+                useExisting: true,
+            })
+            .overrideProvider(ACCESS_LOG)
+            .useValue(pinoHttp(logOptions, options.logs));
     }
 
     const moduleRef = await builder.compile();

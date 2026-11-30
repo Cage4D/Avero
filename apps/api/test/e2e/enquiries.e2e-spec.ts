@@ -49,7 +49,11 @@ describe('Enquiries (e2e)', () => {
     beforeAll(async () => {
         ctx = await bootTestApp({
             inMemory: true,
-            env: { TRUSTED_IP_HEADER: 'x-real-ip' },
+            env: {
+                TRUSTED_IP_HEADER: 'x-real-ip',
+                // Turnstile off: enquiries-turnstile.e2e-spec covers it on.
+                TURNSTILE_SECRET_KEY: undefined,
+            },
         });
     }, BOOT_TIMEOUT_MS);
     afterAll(() => ctx.close());
@@ -80,6 +84,7 @@ describe('Enquiries (e2e)', () => {
             { type: 'test_drive', preferredDate: '2027-02-30' },
         ],
         ['a malformed build code', { buildCode: 'AV-0000OOOO' }],
+        ['a 2049-character captchaToken', { captchaToken: 'a'.repeat(2049) }],
         ['preferredDate on a general enquiry', { preferredDate: utcDate(10) }],
         [
             'showroom on a vehicle enquiry',
@@ -104,6 +109,18 @@ describe('Enquiries (e2e)', () => {
         const res = await submit({ ...VALID, consent: false });
         expect(res.status).toBe(HttpStatus.BAD_REQUEST);
         expect(errorOf(res).code).toBe(ErrorCode.CONSENT_REQUIRED);
+    });
+
+    it('I-10: with Turnstile off, a captchaToken is accepted and ignored', async () => {
+        const fetchSpy = jest.spyOn(global, 'fetch');
+        const res = await submit({
+            ...VALID,
+            consent: false,
+            captchaToken: 'ignored',
+        });
+        expect(errorOf(res).code).toBe(ErrorCode.CONSENT_REQUIRED);
+        expect(fetchSpy).not.toHaveBeenCalled();
+        fetchSpy.mockRestore();
     });
 
     it('a filled honeypot is a silent 201 with a reference', async () => {

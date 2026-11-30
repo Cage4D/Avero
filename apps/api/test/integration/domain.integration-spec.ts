@@ -7,6 +7,7 @@ import {
 import {
     ArticleCategory,
     ArticleStatus,
+    AssetStatus,
     Prisma,
     PrismaClient,
 } from '../../generated/prisma/client.js';
@@ -166,6 +167,7 @@ describe('Domain schema and seed against Postgres (integration)', () => {
                     modelId: model.id,
                     version: label,
                     environmentUrl: 'https://cdn.avero.example/env.hdr',
+                    status: AssetStatus.verified,
                     isLive,
                     createdById: admin.id,
                 },

@@ -157,6 +157,16 @@ describe('Catalogue admin request handling (e2e)', () => {
         ['trims', { ...VALID.trims, basePrice: 1.5 }, 'basePrice'],
         ['trims', { ...VALID.trims, basePrice: 2_147_483_647 }, 'basePrice'],
         ['categories', { ...VALID.categories, selection: 'any' }, 'selection'],
+        [
+            'categories',
+            { ...VALID.categories, rendersIn3d: 'yes' },
+            'rendersIn3d',
+        ],
+        [
+            'categories',
+            { ...VALID.categories, rendersIn3d: null },
+            'rendersIn3d',
+        ],
         ['options', { ...VALID.options, swatchHex: 'black' }, 'swatchHex'],
         [
             'options',
