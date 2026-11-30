@@ -7,6 +7,8 @@ import { ErrorCode } from '../../../common/enums/error-codes.js';
 import { RECORD_NOT_FOUND } from '../../../common/enums/prisma.js';
 import { LogHasher } from '../../../common/observability/log-hasher.js';
 import { EnquiryIntakeService } from './enquiry-intake.service.js';
+import type { TurnstileClient } from './turnstile.client.js';
+import type { AlertEmailClient } from './alert-email.client.js';
 import type { CreateEnquiryDto } from './dto/index.js';
 
 const NOW = new Date('2026-11-29T15:00:00.000Z');
@@ -36,6 +38,11 @@ const setup = () => {
     const service = new EnquiryIntakeService(
         repo as unknown as EnquiryRepo,
         hasher,
+        // Turnstile and the alert are off here; enquiry-intake.captcha.spec covers them.
+        { enabled: false, verify: jest.fn() } as unknown as TurnstileClient,
+        {
+            send: jest.fn().mockResolvedValue(false),
+        } as unknown as AlertEmailClient,
     );
     const logs = [
         jest.spyOn(Logger.prototype, 'log').mockImplementation(),

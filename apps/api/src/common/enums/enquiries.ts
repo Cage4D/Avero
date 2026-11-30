@@ -48,3 +48,31 @@ export const INVALID_STATUS_TRANSITION =
     'This status change is not allowed for the enquiry.';
 export const ENQUIRY_STATUS_CONFLICT =
     'The enquiry changed since it was read; reload and try again.';
+export const CAPTCHA_FAILED = 'The anti-spam check failed; please try again.';
+
+// I-10 Turnstile (OD-04).
+export const TURNSTILE_VERIFY_URL =
+    'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+export const TURNSTILE_TIMEOUT_MS = 3_000;
+export const TURNSTILE_TOKEN_MAX_LENGTH = 2048;
+/** siteverify codes that mean the visitor's token is bad, not that the check is down. */
+export const TURNSTILE_TOKEN_ERRORS: readonly string[] = [
+    'missing-input-response',
+    'invalid-input-response',
+    'timeout-or-duplicate',
+];
+/** siteverify codes that mean our secret is wrong: accept, but log as an error. */
+export const TURNSTILE_SECRET_ERRORS: readonly string[] = [
+    'missing-input-secret',
+    'invalid-input-secret',
+];
+
+// I-11 staff alert email via Resend (OD-03).
+export const RESEND_EMAILS_URL = 'https://api.resend.com/emails';
+export const ALERT_TIMEOUT_MS = 3_000;
+export const ALERT_MAX_RECIPIENTS = 50;
+export const ENQUIRY_TYPE_LABELS: Readonly<Record<EnquiryKind, string>> = {
+    general: 'general',
+    vehicle: 'vehicle',
+    test_drive: 'test drive',
+};

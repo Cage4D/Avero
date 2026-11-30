@@ -2,35 +2,30 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EnquiryRepo } from '../../../common/repos/enquiry.repo.js';
 import { AppException } from '../../../common/errors/app.exception.js';
 import { RepoError } from '../../../common/errors/repo.error.js';
-import {
-    validationFailed,
-    type ValidationField,
-} from '../../../common/errors/validation.js';
 import { ErrorCode } from '../../../common/enums/error-codes.js';
 import { RECORD_NOT_FOUND } from '../../../common/enums/prisma.js';
 import { BUILD_NOT_FOUND } from '../../../common/enums/builds.js';
 import {
+    CAPTCHA_FAILED,
     CONSENT_REQUIRED,
     SPAM_LINK_THRESHOLD,
-    TEST_DRIVE,
 } from '../../../common/enums/enquiries.js';
-import { parseAveroCode } from '../../../lib/avero-code.js';
-import {
-    isInPreferredDateWindow,
-    parseIsoDate,
-} from '../../../lib/enquiry-dates.js';
 import { newEnquiryReference } from '../../../lib/enquiry-reference.js';
 import { LogHasher } from '../../../common/observability/log-hasher.js';
+import { runAfterResponse } from '../../../common/observability/background.js';
 import { maskEmail } from '../../../lib/log-redact.js';
 import type { CreateEnquiryDto, EnquiryReceiptDto } from './dto/index.js';
+import { checkTestDrive, parseBuildCode } from './enquiry-intake.rules.js';
+import { TurnstileClient } from './turnstile.client.js';
+import { AlertEmailClient } from './alert-email.client.js';
 
 const LINK = /https?:\/\/|www\./gi;
 
 /**
  * S-08 intake, after the S-19 rate limit and DTO validation: honeypot →
- * consent → test-drive checks → build code → insert. Turnstile (OD-04) and the
- * admin alert (OD-03) are undecided and deliberately absent. No IP or user
- * agent is stored (BR-25); logs carry a masked email and a hashed IP only.
+ * Turnstile (I-10, OD-04) → consent → test-drive checks → build code → insert
+ * → staff alert (I-11, OD-03, fire-and-forget). No IP or user agent is stored
+ * (BR-25); logs carry a masked email and a hashed IP only.
  */
 @Injectable()
 export class EnquiryIntakeService {
@@ -39,6 +34,8 @@ export class EnquiryIntakeService {
     constructor(
         private readonly enquiryRepo: EnquiryRepo,
         private readonly logHasher: LogHasher,
+        private readonly turnstile: TurnstileClient,
+        private readonly alerts: AlertEmailClient,
     ) {}
 
     async submit(
@@ -53,14 +50,15 @@ export class EnquiryIntakeService {
             );
             return this.receipt(reference);
         }
+        await this.checkCaptcha(dto.captchaToken, meta.ip);
         if (!dto.consent) {
             throw new AppException(
                 ErrorCode.CONSENT_REQUIRED,
                 CONSENT_REQUIRED,
             );
         }
-        const preferredDate = this.checkTestDrive(dto);
-        const buildCode = this.parseBuildCode(dto.buildCode);
+        const preferredDate = checkTestDrive(dto, new Date());
+        const buildCode = parseBuildCode(dto.buildCode);
 
         try {
             await this.enquiryRepo.create({
@@ -96,6 +94,10 @@ export class EnquiryIntakeService {
             throw error;
         }
 
+        // Never awaited into the response; the client never throws (I-11).
+        // On Vercel, waitUntil keeps the function alive until it is sent (I-13).
+        runAfterResponse(this.alerts.send({ reference, type: dto.type }));
+
         const links = dto.message.match(LINK)?.length ?? 0;
         if (links > SPAM_LINK_THRESHOLD) {
             this.logger.warn(`Enquiry ${reference} has ${links} links`);
@@ -106,53 +108,16 @@ export class EnquiryIntakeService {
         return this.receipt(reference);
     }
 
-    /** E-11: date and showroom belong to test drives; the date sits in the window. */
-    private checkTestDrive(dto: CreateEnquiryDto): Date | null {
-        const fields: ValidationField[] = [];
-        const isTestDrive = dto.type === TEST_DRIVE;
-        for (const path of ['preferredDate', 'showroom'] as const) {
-            if (dto[path] !== undefined && !isTestDrive) {
-                fields.push({
-                    path,
-                    rule: 'testDriveOnly',
-                    message: `${path} is only allowed for test drives`,
-                });
-            }
+    /** I-10: only a definite bad token refuses; an unreachable provider accepts. */
+    private async checkCaptcha(
+        token: string | undefined,
+        ip: string | undefined,
+    ): Promise<void> {
+        if (!this.turnstile.enabled) return;
+        const outcome = token ? await this.turnstile.verify(token, ip) : 'fail';
+        if (outcome === 'fail') {
+            throw new AppException(ErrorCode.CAPTCHA_FAILED, CAPTCHA_FAILED);
         }
-        const date =
-            dto.preferredDate === undefined
-                ? null
-                : parseIsoDate(dto.preferredDate);
-        if (
-            isTestDrive &&
-            dto.preferredDate !== undefined &&
-            !(date && isInPreferredDateWindow(date, new Date()))
-        ) {
-            fields.push({
-                path: 'preferredDate',
-                rule: 'dateWindow',
-                message:
-                    'preferredDate must be from tomorrow to one year ahead (UTC)',
-            });
-        }
-        if (fields.length > 0) throw validationFailed(fields);
-        return isTestDrive ? date : null;
-    }
-
-    /** E-11 field rule: AVERO Code format, normalised by S-06. */
-    private parseBuildCode(input: string | undefined): string | null {
-        if (input === undefined) return null;
-        const code = parseAveroCode(input);
-        if (!code) {
-            throw validationFailed([
-                {
-                    path: 'buildCode',
-                    rule: 'isAveroCode',
-                    message: 'buildCode must be an AVERO Code',
-                },
-            ]);
-        }
-        return code;
     }
 
     private receipt(reference: string): EnquiryReceiptDto {

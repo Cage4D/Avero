@@ -24,6 +24,7 @@ import {
     ENQUIRY_PHONE_MAX_LENGTH,
     ENQUIRY_PHONE_PATTERN,
     ISO_DATE_PATTERN,
+    TURNSTILE_TOKEN_MAX_LENGTH,
 } from '../../../../common/enums/enquiries.js';
 
 const trimmed = Transform(({ value }: { value: unknown }) =>
@@ -135,6 +136,17 @@ export class CreateEnquiryDto {
     @IsString()
     @MaxLength(ENQUIRY_HONEYPOT_MAX_LENGTH)
     website?: string;
+
+    @ApiProperty({
+        required: false,
+        maxLength: TURNSTILE_TOKEN_MAX_LENGTH,
+        description:
+            'Cloudflare Turnstile token (I-10). Required when the server has Turnstile on (CAPTCHA_FAILED otherwise); ignored when it is off.',
+    })
+    @IsOptional()
+    @IsString()
+    @MaxLength(TURNSTILE_TOKEN_MAX_LENGTH)
+    captchaToken?: string;
 }
 
 /** E-11 response (201), identical for a stored enquiry and a honeypot hit. */
