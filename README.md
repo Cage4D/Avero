@@ -104,12 +104,12 @@ Both apps deploy to Vercel as **two separate projects from this one repository**
 
 The database is a Neon Postgres (`avero-db`) from the Vercel Marketplace, connected to
 `avero-api`. Neon provides `DATABASE_URL` (pooled, used at runtime) and `DATABASE_URL_UNPOOLED`;
-`DIRECT_URL` holds the unpooled value and is used by Prisma migrations. Migrations aren't run during
-the Vercel build. Apply them yourself with `DIRECT_URL` pointing at the production database:
-
-```bash
-pnpm --filter @avero/api db:deploy
-```
+`DIRECT_URL` holds the unpooled value and is used by Prisma migrations; scope it to Production only.
+Production builds apply pending migrations over `DIRECT_URL` after the code builds and before the
+deployment is promoted, once `MIGRATE_ON_DEPLOY=true` is set for Production. A failed migration fails
+the build, so the current deployment keeps serving. Previews never migrate. See
+[apps/api/docs/migrations.md](apps/api/docs/migrations.md) for setup, rollback-safe (expand and
+contract) migrations, and recovery.
 
 On WSL, add `NODE_OPTIONS=--dns-result-order=ipv4first` if Prisma can't reach the Neon host.
 
