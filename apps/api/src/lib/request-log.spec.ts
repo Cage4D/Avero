@@ -9,7 +9,10 @@ import {
 describe('request log fields (I-13)', () => {
     it('reads the matched route pattern, never the URL', () => {
         expect(
-            routeOf({ url: '/api/v1/models/gt?x=1', route: { path: '/api/v1/models/:code' } }),
+            routeOf({
+                url: '/api/v1/models/gt?x=1',
+                route: { path: '/api/v1/models/:code' },
+            }),
         ).toBe('/api/v1/models/:code');
     });
 

@@ -16,9 +16,7 @@ describe('log redaction', () => {
     it('hashes an IP to a stable 16-character keyed prefix', () => {
         expect(hashIp('203.0.113.7', KEY)).toBe(hashIp('203.0.113.7', KEY));
         expect(hashIp('203.0.113.7', KEY)).toMatch(/^[0-9a-f]{16}$/);
-        expect(hashIp('203.0.113.7', KEY)).not.toBe(
-            hashIp('203.0.113.8', KEY),
-        );
+        expect(hashIp('203.0.113.7', KEY)).not.toBe(hashIp('203.0.113.8', KEY));
         expect(hashIp(undefined, KEY)).toBe('unknown');
     });
 

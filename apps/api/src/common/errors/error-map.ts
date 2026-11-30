@@ -3,6 +3,7 @@ import { ErrorCode } from '../enums/error-codes.js';
 import {
     CONNECTION_ERROR_CODES,
     FOREIGN_KEY_VIOLATION,
+    NETWORK_ERROR_CODES,
     RECORD_NOT_FOUND,
     UNIQUE_VIOLATION,
 } from '../enums/prisma.js';
@@ -56,9 +57,29 @@ export interface RepoErrorCodes {
     notFound?: CodedMessage;
 }
 
+const codeOf = (value: unknown): string | undefined =>
+    typeof value === 'object' &&
+    value !== null &&
+    'code' in value &&
+    typeof value.code === 'string'
+        ? value.code
+        : undefined;
+
+/**
+ * A raw driver error meaning the database is unreachable: its own code, or for
+ * an `AggregateError` (one entry per connection attempt), the first entry's.
+ */
+const hasNetworkCode = (cause: unknown): boolean => {
+    const code =
+        codeOf(cause) ??
+        (cause instanceof AggregateError ? codeOf(cause.errors[0]) : undefined);
+    return code !== undefined && NETWORK_ERROR_CODES.includes(code);
+};
+
 const isConnectionFailure = (error: RepoError): boolean =>
     error.cause instanceof Prisma.PrismaClientInitializationError ||
-    CONNECTION_ERROR_CODES.some((code) => error.hasPrismaCode(code));
+    CONNECTION_ERROR_CODES.some((code) => error.hasPrismaCode(code)) ||
+    hasNetworkCode(error.cause);
 
 const fromCoded = ({ code, message }: CodedMessage, cause: RepoError) =>
     new AppException(code, message, undefined, cause);

@@ -6,9 +6,10 @@ import {
     HttpStatus,
     Logger,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { CACHE_CONTROL_HEADER, NO_STORE } from '../enums/cache.js';
 import { ErrorCode } from '../enums/error-codes.js';
+import { REQUEST_ID_HEADER_LOWER } from '../enums/observability.js';
 import {
     AppException,
     type ErrorBody,
@@ -18,6 +19,7 @@ import {
     SERVICE_UNAVAILABLE_MESSAGE,
     toAppException,
 } from '../errors/error-map.js';
+import { recordRequestError } from '../observability/span-errors.js';
 
 export const INTERNAL_ERROR_MESSAGE = 'An unexpected error occurred.';
 const FALLBACK_MESSAGE = 'The request could not be completed.';
@@ -47,6 +49,14 @@ const messageOf = (body: string | object): string => {
 const isServerError = (status: number): boolean =>
     status >= Number(HttpStatus.INTERNAL_SERVER_ERROR);
 
+/** Set by the request-id middleware before anything can throw. */
+const requestIdOf = (host: ArgumentsHost): string | undefined => {
+    const id = host.switchToHttp().getRequest<Request>().headers[
+        REQUEST_ID_HEADER_LOWER
+    ];
+    return typeof id === 'string' ? id : undefined;
+};
+
 /**
  * Every failure leaves as `{ error: { code, message, details? } }` (Phase 4 §1).
  * `X-Request-ID` is already on the response from the request-ID middleware, and the
@@ -63,7 +73,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
                 ? mapped.getStatus()
                 : HttpStatus.INTERNAL_SERVER_ERROR;
 
-        if (isServerError(status)) this.logInternalError(exception, status);
+        if (isServerError(status)) {
+            this.logInternalError(exception, status);
+            recordRequestError(exception, requestIdOf(host));
+        }
 
         const body: ErrorEnvelope = { error: this.bodyOf(mapped, status) };
         host.switchToHttp()

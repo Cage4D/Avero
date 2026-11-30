@@ -1,6 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import { ErrorCode } from '../enums/error-codes.js';
 import { AppException } from './app.exception.js';
+import { RepoError } from './repo.error.js';
 import {
     BODY_NOT_JSON_MESSAGE,
     PAYLOAD_TOO_LARGE_MESSAGE,
@@ -66,6 +67,40 @@ describe('toAppException: body-parser rejections', () => {
 
     it('passes a plain Error through unchanged', () => {
         const error = new Error('boom');
+        expect(toAppException(error)).toBe(error);
+    });
+});
+
+describe('toAppException: database unreachable (Q-ER-04)', () => {
+    const repoError = (cause: unknown) =>
+        new RepoError('query failed', HttpStatus.INTERNAL_SERVER_ERROR, cause);
+    const network = (code: string) => Object.assign(new Error(code), { code });
+
+    it.each(['ECONNREFUSED', 'ETIMEDOUT', '57P01', '57P03'])(
+        'maps a raw driver error with %s to 503 SERVICE_UNAVAILABLE',
+        (code) => {
+            expect(toAppException(repoError(network(code)))).toMatchObject({
+                code: ErrorCode.SERVICE_UNAVAILABLE,
+            });
+        },
+    );
+
+    it('reads the first attempt of an AggregateError without its own code', () => {
+        const cause = new AggregateError([network('ECONNRESET')], 'connect');
+        expect(toAppException(repoError(cause))).toMatchObject({
+            code: ErrorCode.SERVICE_UNAVAILABLE,
+        });
+    });
+
+    it.each([
+        ['an unrelated code', network('23505')],
+        ['no code', new Error('x')],
+        [
+            'an AggregateError of unrelated errors',
+            new AggregateError([new Error('x')]),
+        ],
+    ])('leaves a cause with %s unchanged', (_label, cause) => {
+        const error = repoError(cause);
         expect(toAppException(error)).toBe(error);
     });
 });

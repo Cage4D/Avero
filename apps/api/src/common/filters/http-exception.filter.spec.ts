@@ -32,7 +32,7 @@ const respond = (exception: unknown) => {
     };
     new HttpExceptionFilter().catch(
         exception,
-        new ExecutionContextHost([{}, res]),
+        new ExecutionContextHost([{ headers: {} }, res]),
     );
     const [[body]] = json.mock.calls;
     return { res, body };
