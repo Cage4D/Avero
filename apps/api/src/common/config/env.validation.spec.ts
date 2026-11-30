@@ -30,6 +30,11 @@ const deployed = {
     REVALIDATE_SECRET: 'revalidate-secret',
     CRON_SECRET: 'cron-secret-0123456789',
     BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_store123_secret',
+    TURNSTILE_SECRET_KEY: 'turnstile-secret',
+    RESEND_API_KEY: 're_test_key',
+    ALERT_EMAIL_FROM: 'AVERO <alerts@avero.example>',
+    ALERT_EMAIL_TO: 'staff@avero.example',
+    ADMIN_ENQUIRY_URL: 'https://admin.avero.example/enquiries',
 };
 
 describe('environment validation', () => {
