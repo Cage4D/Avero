@@ -12,6 +12,7 @@ import { JournalModule } from './modules/core/journal/journal.module.js';
 import { JobsModule } from './modules/core/jobs/jobs.module.js';
 import { AdminBuildsModule } from './modules/core/admin-builds/admin-builds.module.js';
 import { EnquiriesModule } from './modules/core/enquiries/enquiries.module.js';
+import { MediaModule } from './modules/core/media/media.module.js';
 import { CatalogueAdminModule } from './modules/core/catalogue-admin/catalogue-admin.module.js';
 import { RepoModule } from './common/repos/repo.module.js';
 import { PrismaModule } from './common/database/prisma.module.js';
@@ -59,6 +60,7 @@ import { RateLimitGuard } from './common/security/rate-limit.guard.js';
         JobsModule,
         AdminBuildsModule,
         EnquiriesModule,
+        MediaModule,
         CatalogueAdminModule,
     ],
     providers: [{ provide: APP_GUARD, useClass: RateLimitGuard }],

@@ -1,3 +1,5 @@
+import { recordSpans } from '../../../../test/fixtures/spans.js';
+import { AlertSpan } from '../../../common/enums/observability.js';
 import type { Clock } from '../../../common/clock/clock.js';
 import type { JournalRevalidationService } from '../journal/journal-revalidation.service.js';
 import type { RetentionService } from './retention.service.js';
@@ -29,5 +31,21 @@ describe('JobsService', () => {
             clock,
         );
         await expect(service.runRetention()).resolves.toBe(counts);
+    });
+
+    it('E-37 records a completed-run span the missed-retention alert counts (I-13)', async () => {
+        const recorder = recordSpans();
+        const service = new JobsService(
+            {
+                run: jest.fn().mockResolvedValue({ deletedEnquiries: 0 }),
+            } as unknown as RetentionService,
+            { publishDue: jest.fn() } as unknown as JournalRevalidationService,
+            clock,
+        );
+        await service.runRetention();
+        expect(recorder.spans().map((s) => s.name)).toEqual([
+            AlertSpan.RETENTION_COMPLETED,
+        ]);
+        await recorder.stop();
     });
 });

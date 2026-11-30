@@ -14,6 +14,7 @@ import { AdminSessionService } from './admin-session.service.js';
 import { AdminCookies } from './admin-cookies.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
 
+import { ClientIpResolver } from '../../../common/security/client-ip.resolver.js';
 @Module({
     imports: [
         PassportModule,
@@ -42,6 +43,7 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
         AdminSessionService,
         AdminCookies,
         JwtStrategy,
+        ClientIpResolver,
     ],
 })
 export class AdminAuthModule {}

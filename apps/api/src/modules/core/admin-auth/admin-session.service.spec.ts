@@ -1,3 +1,5 @@
+import { recordSpans } from '../../../../test/fixtures/spans.js';
+import { AlertSpan } from '../../../common/enums/observability.js';
 import type { ConfigService } from '@nestjs/config';
 import { AdminRole, AdminStatus } from '../../../../generated/prisma/enums.js';
 import type { AdminSessionRepo } from '../../../common/repos/admin-session.repo.js';
@@ -120,6 +122,18 @@ describe('AdminSessionService', () => {
             where: { adminId: 'admin-1', revokedAt: null },
             data: { revokedAt: NOW },
         });
+    });
+
+    it('records the refresh-reuse alert span (I-13)', async () => {
+        const recorder = recordSpans();
+        const { service } = setup(null, { previous: { adminId: 'admin-1' } });
+
+        await service.rotate('stolen-token');
+
+        expect(recorder.spans().map((s) => s.name)).toEqual([
+            AlertSpan.REFRESH_TOKEN_REUSE,
+        ]);
+        await recorder.stop();
     });
 
     it('treats losing a concurrent rotation as reuse', async () => {

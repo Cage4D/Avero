@@ -16,6 +16,7 @@ import {
     ApiTags,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { ClientIpResolver } from '../../../common/security/client-ip.resolver.js';
 import { AdminRole } from '../../../../generated/prisma/enums.js';
 import { ApiEnvelope } from '../../../common/decorators/api-envelope.decorator.js';
 import { ApiErrors } from '../../../common/decorators/api-errors.decorator.js';
@@ -47,6 +48,7 @@ export class AdminAuthController {
     constructor(
         private readonly auth: AdminAuthService,
         private readonly cookies: AdminCookies,
+        private readonly clientIp: ClientIpResolver,
     ) {}
 
     @Post('login')
@@ -67,7 +69,7 @@ export class AdminAuthController {
         @Res({ passthrough: true }) res: Response,
     ) {
         const { admin, ...tokens } = await this.auth.login(dto, {
-            ip: req.ip,
+            ip: this.clientIp.resolve(req),
             userAgent: req.headers['user-agent'],
         });
         this.cookies.set(res, tokens);

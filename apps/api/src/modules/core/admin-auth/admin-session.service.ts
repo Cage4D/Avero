@@ -9,6 +9,8 @@ import {
     createRefreshToken,
     hashRefreshToken,
 } from '../../../lib/session-token.js';
+import { AlertSpan } from '../../../common/enums/observability.js';
+import { recordAlertSpan } from '../../../common/observability/span-errors.js';
 import { adminProfileSelect, type AdminProfile } from './dto/index.js';
 
 const SECONDS_TO_MS = 1000;
@@ -80,6 +82,7 @@ export class AdminSessionService {
             this.logger.warn(
                 `Refresh token reuse: revoked every session of admin ${result.reusedBy}`,
             );
+            recordAlertSpan(AlertSpan.REFRESH_TOKEN_REUSE);
             return null;
         }
         return { ...result, refreshToken };

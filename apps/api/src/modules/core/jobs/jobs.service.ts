@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, type Clock } from '../../../common/clock/clock.js';
+import { AlertSpan } from '../../../common/enums/observability.js';
+import { recordAlertSpan } from '../../../common/observability/span-errors.js';
 import {
     JournalRevalidationService,
     type PublishDueResult,
@@ -16,9 +18,11 @@ export class JobsService {
         @Inject(CLOCK) private readonly clock: Clock,
     ) {}
 
-    /** E-37 (I-06). */
-    runRetention(): Promise<RetentionResultDto> {
-        return this.retention.run();
+    /** E-37 (I-06). The span marks a completed run; Grafana alerts when none lands in 2 days (I-13). */
+    async runRetention(): Promise<RetentionResultDto> {
+        const result = await this.retention.run();
+        recordAlertSpan(AlertSpan.RETENTION_COMPLETED);
+        return result;
     }
 
     /** E-38 (I-07): publish due articles and retry stale revalidations. */
