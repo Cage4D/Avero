@@ -108,13 +108,15 @@ model Trim {
 }
 
 model OptionCategory {
-  id        String        @id @default(cuid())
-  code      String        @unique
-  name      String
-  selection SelectionMode
-  required  Boolean       @default(false)
-  sortOrder Int           @default(0)
-  options   Option[]
+  id          String        @id @default(cuid())
+  code        String        @unique
+  name        String
+  selection   SelectionMode
+  required    Boolean       @default(false)
+  sortOrder   Int           @default(0)
+  /// S-16 step 5: whether this category's options need a GLB material variant (I-14 rule 1).
+  rendersIn3d Boolean       @default(true)
+  options     Option[]
 }
 
 model Option {
@@ -300,10 +302,9 @@ enum AssetTier {
   poster
 }
 
+/// OD-05 (decided 2026-11-29): a version with missing codes is rejected.
 enum AssetStatus {
-  pending
   verified
-  flagged
   rejected
 }
 
@@ -318,7 +319,7 @@ model AssetVersion {
   variants       String[]
   missingCodes   String[]
   extraVariants  String[]
-  status         AssetStatus @default(pending)
+  status         AssetStatus
   warnings       Json        @default("[]")
   isLive         Boolean     @default(false)
   files          AssetFile[]

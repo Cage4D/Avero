@@ -91,6 +91,7 @@ const CATEGORIES = [
         name: 'Packages',
         selection: SelectionMode.multi,
         required: false,
+        rendersIn3d: false,
     },
 ];
 

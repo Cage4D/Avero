@@ -12,3 +12,20 @@ export const CONNECTION_ERROR_CODES: readonly string[] = [
     'P1017',
     'P2024',
 ];
+
+/**
+ * Network and Postgres codes on a raw driver error that `@prisma/adapter-pg`
+ * passes through unwrapped (inside an interactive `$transaction`): the
+ * database is unreachable, so the answer is 503, not 500 (Q-ER-04).
+ * 57P01 is admin shutdown, 57P03 is "cannot connect now".
+ */
+export const NETWORK_ERROR_CODES: readonly string[] = [
+    'ECONNREFUSED',
+    'ECONNRESET',
+    'ETIMEDOUT',
+    'ENOTFOUND',
+    'EAI_AGAIN',
+    'EPIPE',
+    '57P01',
+    '57P03',
+];
