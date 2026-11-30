@@ -1,5 +1,5 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { IsBoolean, IsEnum } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { IsBoolean, IsEnum, ValidateIf } from 'class-validator';
 import { Prisma } from '../../../../../generated/prisma/client.js';
 import { SelectionMode } from '../../../../../generated/prisma/enums.js';
 import { CodeField, NameField, SortOrderField } from './catalogue-fields.js';
@@ -23,6 +23,12 @@ export class CreateCategoryDto {
 
     @SortOrderField()
     sortOrder!: number;
+
+    /** I-14 rule 1: options need a material variant in the GLB. Omitted = true. */
+    @ApiPropertyOptional({ default: true })
+    @ValidateIf((dto: CreateCategoryDto) => dto.rendersIn3d !== undefined)
+    @IsBoolean()
+    rendersIn3d?: boolean;
 }
 
 export class UpdateCategoryDto extends PartialType(CreateCategoryDto) {}
@@ -45,6 +51,11 @@ export class AdminCategoryDto {
 
     @ApiProperty({ type: 'integer' })
     sortOrder!: number;
+
+    @ApiProperty({
+        description: 'Options need a material variant in the GLB (E-34).',
+    })
+    rendersIn3d!: boolean;
 }
 
 export class CategoryWriteResponseDto extends CatalogueWriteMetaDto {
@@ -67,4 +78,5 @@ export const adminCategorySelect = {
     selection: true,
     required: true,
     sortOrder: true,
+    rendersIn3d: true,
 } as const satisfies Prisma.OptionCategorySelect;

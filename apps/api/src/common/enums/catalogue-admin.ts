@@ -17,30 +17,48 @@ export interface VersionBumpRule {
     delete: boolean;
     /** Fields whose change bumps `rulesVersion` on update; `all` = every update. */
     fields: readonly string[] | 'all';
+    /**
+     * Editable fields that deliberately do not bump: they never reach the
+     * rules snapshot. Every update field is in exactly one of the two lists.
+     */
+    quiet: readonly string[];
 }
 
 /**
  * Phase 4 §9 "Version bump on" column, as data, so code and spec cannot drift.
  * Creating a category or option does not bump: it reaches the configurator only
- * through E-31 availability, which does.
+ * through E-31 availability, which does. `rendersIn3d` is quiet: it decides
+ * which codes E-34 expects in a GLB, not what the engine allows.
  */
 export const CATALOGUE_VERSION_BUMPS: Readonly<
     Record<CatalogueResource, VersionBumpRule>
 > = {
-    models: { create: false, delete: false, fields: ['status'] },
-    trims: { create: true, delete: true, fields: ['basePrice'] },
+    models: {
+        create: false,
+        delete: false,
+        fields: ['status'],
+        quiet: ['code', 'name', 'tagline', 'sortOrder'],
+    },
+    trims: {
+        create: true,
+        delete: true,
+        fields: ['basePrice'],
+        quiet: ['code', 'name', 'specs', 'sortOrder'],
+    },
     categories: {
         create: false,
         delete: false,
         fields: ['selection', 'required', 'sortOrder'],
+        quiet: ['code', 'name', 'rendersIn3d'],
     },
     options: {
         create: false,
         delete: false,
         fields: ['isDefault', 'categoryCode', 'sortOrder'],
+        quiet: ['code', 'name', 'description', 'swatchHex', 'thumbnailUrl'],
     },
-    trimOptions: { create: true, delete: true, fields: 'all' },
-    rules: { create: true, delete: true, fields: 'all' },
+    trimOptions: { create: true, delete: true, fields: 'all', quiet: [] },
+    rules: { create: true, delete: true, fields: 'all', quiet: [] },
 };
 
 /** `pg_advisory_xact_lock` key serialising catalogue writes and version bumps (D4). */

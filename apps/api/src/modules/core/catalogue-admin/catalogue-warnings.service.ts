@@ -6,8 +6,9 @@ import type { CatalogueWarningDto } from './dto/index.js';
 
 /**
  * F-15 catalogue coupling (S-05 step 6): after a write that changes what a
- * model offers, every offered option code missing from the model's live asset
- * variants is a warning. No live asset, no warning. Never blocks the write.
+ * model offers, every offered option code in a `rendersIn3d` category (the
+ * codes E-34 expects) missing from the model's live asset variants is a
+ * warning. No live asset, no warning. Never blocks the write.
  */
 @Injectable()
 export class CatalogueWarningsService {
@@ -32,7 +33,10 @@ export class CatalogueWarningsService {
                 },
             }),
             this.catalogue.rules.findManyTrimOptions({
-                where: { trim: { modelId: { in: ids } } },
+                where: {
+                    trim: { modelId: { in: ids } },
+                    option: { category: { rendersIn3d: true } },
+                },
                 select: {
                     option: { select: { code: true } },
                     trim: { select: { modelId: true } },

@@ -3,6 +3,7 @@ import {
     CATEGORY_CODE_LOCKED,
     STILL_REFERENCED,
 } from '../../../common/enums/catalogue-admin.js';
+import type { CatalogueAdminQueries } from '../../../common/repos/catalogue-admin.repo.js';
 import type { AuthUser } from '../../../common/security/index.js';
 import { changedFields } from '../../../lib/catalogue-guards/index.js';
 import { CODE_TAKEN, codeInUse, notFound } from './catalogue-errors.js';
@@ -18,7 +19,11 @@ import {
     type UpdateCategoryDto,
 } from './dto/index.js';
 
-/** E-29: option categories. `selection`, `required` and `sortOrder` bump the version (the engine orders defaults and fixes by it). */
+/**
+ * E-29: option categories. `selection`, `required` and `sortOrder` bump the
+ * version (the engine orders defaults and fixes by it); `rendersIn3d` does not,
+ * but turning it on returns F-15 warnings for the models that sell its options.
+ */
 @Injectable()
 export class CategoriesAdminService {
     constructor(private readonly writes: CatalogueWriteService) {}
@@ -78,9 +83,25 @@ export class CategoriesAdminService {
                     item,
                     label: item.code,
                     changes: changedFields(before, { ...dto }),
+                    warnModelIds:
+                        !before.rendersIn3d && item.rendersIn3d
+                            ? await this.modelsOffering(tx, id)
+                            : [],
                 };
             },
         });
+    }
+
+    /** F-15: models selling an option of this category, now expected in the GLB. */
+    private async modelsOffering(
+        tx: CatalogueAdminQueries,
+        categoryId: string,
+    ): Promise<string[]> {
+        const offers = await tx.rules.findManyTrimOptions({
+            where: { option: { categoryId } },
+            select: { trim: { select: { modelId: true } } },
+        });
+        return offers.map((offer) => offer.trim.modelId);
     }
 
     async remove(id: string, user: AuthUser): Promise<void> {
